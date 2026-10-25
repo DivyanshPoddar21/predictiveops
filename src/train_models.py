@@ -203,9 +203,9 @@ def main() -> int:
         log.info("Saved %s (%d rows)", scores_path.name, len(scores_df))
 
         # Assertions
-        assert len(scores_df) == 583, f"Expected 583 rows, got {len(scores_df)}"
+        assert len(scores_df) == len(df), f"Expected {len(df)} rows, got {len(scores_df)}"
         assert scores_df.isna().sum().sum() == 0, "scores.csv has NaN values"
-        log.info("✓ scores.csv: 583 rows, 0 NaN")
+        log.info("✓ scores.csv: %d rows, 0 NaN", len(scores_df))
 
         # ── PRINT RESULTS ────────────────────────────────────────────────
         print("\n" + "=" * 70)

@@ -68,8 +68,13 @@ def test_replay_test_split_scores(test_data):
     """Replay all 120 test-split rows and verify scores match reference within 1e-5."""
     test_fu, test_scores = test_data
 
-    assert len(test_fu) == 120, f"Expected 120 test rows, got {len(test_fu)}"
-    assert len(test_scores) == 120
+    from src.api import get_config_path
+    cfg_p = get_config_path()
+    cfg_data = json.loads(cfg_p.read_text(encoding="utf-8")) if cfg_p.exists() else {}
+    expected_test_rows = cfg_data.get("train_test_split", {}).get("test_rows", len(test_fu))
+
+    assert len(test_fu) == expected_test_rows, f"Expected {expected_test_rows} test rows, got {len(test_fu)}"
+    assert len(test_scores) == expected_test_rows
 
     mismatches = []
     for idx in range(len(test_fu)):

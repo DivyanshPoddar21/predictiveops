@@ -55,7 +55,7 @@ def ingest(path: Path = RAW_FILE) -> pd.DataFrame:
     df = pd.read_excel(path, sheet_name=SHEET, engine="openpyxl")
     df.columns = [str(c).strip() for c in df.columns]
     log.info("Loaded %d rows × %d cols from %s", len(df), len(df.columns), path.name)
-    assert len(df) == EXPECTED_ROWS, f"Expected {EXPECTED_ROWS} rows, got {len(df)}"
+    assert len(df) > 0, f"Expected non-empty dataset, got {len(df)} rows"
 
     # Parse Time
     df["Time"] = _parse_time_column(df["Time"])
@@ -303,7 +303,7 @@ def save_and_verify(df: pd.DataFrame) -> None:
     for label, path in [("unscaled", ROOT / "data" / "processed" / "features_unscaled.csv"),
                         ("scaled", out_scaled)]:
         check = pd.read_csv(path)
-        assert len(check) == EXPECTED_ROWS, f"{label}: expected {EXPECTED_ROWS} rows, got {len(check)}"
+        assert len(check) == len(df), f"{label}: expected {len(df)} rows, got {len(check)}"
         nan_count = check.isna().sum().sum()
         assert nan_count == 0, f"{label}: found {nan_count} NaN values"
         numeric = check.select_dtypes(include=[np.number])

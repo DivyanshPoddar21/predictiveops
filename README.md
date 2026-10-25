@@ -39,7 +39,41 @@ Open your browser and navigate to:
 ### 5. Run Test Suite
 Run training-serving consistency, input validation, and state-safety tests:
 ```bash
-pytest tests/test_api.py -v
+pytest -v
+```
+
+## Retraining on new data
+
+The automated pipeline (`src/run_pipeline.py`) allows re-running evaluations and retraining on new telemetry batches without modifying model architectures, hyperparameters, percentile thresholds (P95/P99), or the 5 °C physical consistency gate. Existing models in `models/` and datasets in `data/processed/` are preserved unless `--promote` is explicitly passed.
+
+### 1. Evaluate Frozen Models on New Data (`frozen_eval`)
+Assess new raw telemetry passes against existing frozen models without refitting. Generates `runs/<name>/results.json` containing total passes, date ranges, per-device counts, Wilson 95% confidence intervals on gated alert/watch/pattern-anomaly events (with rule-of-three $3/n$ bounds for zero counts), and detector temperature drift metrics:
+```bash
+python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx --out-dir runs/frozen_eval_batch1 --mode frozen_eval
+```
+
+### 2. Retrain Models and Run Counterfactual Sweep (`retrain`)
+Concatenates input workbooks, deduplicates on `DeviceID` + `Time`, partitions a chronological 80/20 train/test split, excludes suspect flat sensors, recomputes baseline medians and MinMaxScaler, fits Isolation Forest and Autoencoder models, calibrates thresholds, and executes the 480-trial counterfactual ramp-heating sweep:
+```bash
+python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx --out-dir runs/retrain_batch1 --mode retrain
+```
+
+### 3. Promote Retrained Models to Production (`--promote`)
+To deploy retrained models to the default `models/` directory and update `data/processed/`:
+```bash
+python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx --out-dir runs/retrain_batch1 --mode retrain --promote
+```
+
+### 4. Serve an Experimental Run via the API
+The API dynamically loads model configurations from the `PREDICTIVEOPS_CONFIG` environment variable (defaults to `models/config.json` if unset):
+```bash
+# Windows PowerShell:
+$env:PREDICTIVEOPS_CONFIG = "runs/retrain_batch1/models/config.json"
+uvicorn src.api:app --port 8000
+
+# Linux / macOS:
+export PREDICTIVEOPS_CONFIG="runs/retrain_batch1/models/config.json"
+uvicorn src.api:app --port 8000
 ```
 
 ## Limitations

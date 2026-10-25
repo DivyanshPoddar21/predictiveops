@@ -56,7 +56,14 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)-7s %(message)s")
 log = logging.getLogger("api")
 
 # ── Global state ─────────────────────────────────────────────────────────────
-CONFIG_PATH = ROOT / "models" / "config.json"
+def get_config_path() -> Path:
+    env_cfg = os.environ.get("PREDICTIVEOPS_CONFIG")
+    if env_cfg:
+        p = Path(env_cfg)
+        return p if p.is_absolute() else ROOT / p
+    return ROOT / "models" / "config.json"
+
+CONFIG_PATH = get_config_path()
 
 _state = {
     "config": {},
@@ -282,27 +289,41 @@ def _append_api_log(entry: dict) -> None:
 
 def _load_models():
     """Load all models and seed device history. Called once at startup."""
-    log.info("Loading models from %s", CONFIG_PATH)
-    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    config_path = get_config_path()
+    log.info("Loading models from %s", config_path)
+    config = json.loads(config_path.read_text(encoding="utf-8"))
     _state["config"] = config
 
+    def _resolve(p_str: str) -> Path:
+        p = Path(p_str)
+        if p.is_absolute() and p.exists():
+            return p
+        if (ROOT / p).exists():
+            return ROOT / p
+        if (config_path.parent / p).exists():
+            return config_path.parent / p
+        if (config_path.parent / p.name).exists():
+            return config_path.parent / p.name
+        return ROOT / p
+
     _state["feat_cols"] = json.loads(
-        (ROOT / config["feature_columns_path"]).read_text(encoding="utf-8")
+        _resolve(config["feature_columns_path"]).read_text(encoding="utf-8")
     )
     _state["thresholds"] = config["thresholds"]
     _state["medians"] = json.loads(
-        (ROOT / config["primary_models"]["baseline_medians"]).read_text(encoding="utf-8")
+        _resolve(config["primary_models"]["baseline_medians"]).read_text(encoding="utf-8")
     )
-    _state["scaler"] = joblib.load(ROOT / config["primary_models"]["scaler"])
-    _state["if_model"] = joblib.load(ROOT / config["primary_models"]["isolation_forest"])
+    _state["scaler"] = joblib.load(_resolve(config["primary_models"]["scaler"]))
+    _state["if_model"] = joblib.load(_resolve(config["primary_models"]["isolation_forest"]))
     _state["ae_model"] = keras.models.load_model(
-        ROOT / config["primary_models"]["autoencoder"], compile=False
+        _resolve(config["primary_models"]["autoencoder"]), compile=False
     )
     _state["gate_value"] = config["gating"]["gate_value_degC"]
     _state["static_map"] = config["static_baselines"]["rake_group_mapping"]
 
     # Seed per-device history from features_unscaled.csv
-    fu_path = ROOT / "data" / "processed" / "features_unscaled.csv"
+    fu_run_path = config_path.parent.parent / "features_unscaled.csv"
+    fu_path = fu_run_path if fu_run_path.exists() else (ROOT / "data" / "processed" / "features_unscaled.csv")
     fu = pd.read_csv(fu_path)
     fu["Time"] = pd.to_datetime(fu["Time"])
 
@@ -342,7 +363,8 @@ def _load_models():
     _state["known_devices"] = known
 
     # Load clean train scores from scores.csv for ECDF health index calculation
-    scores_path = ROOT / "data" / "processed" / "scores.csv"
+    scores_run_path = config_path.parent.parent / "scores.csv"
+    scores_path = scores_run_path if scores_run_path.exists() else (ROOT / "data" / "processed" / "scores.csv")
     if scores_path.exists():
         sc_df = pd.read_csv(scores_path)
         clean_mask = (fu_raw["split"] == "train") & (fu_raw["Suspect_Flat_Sensor"] == 0)

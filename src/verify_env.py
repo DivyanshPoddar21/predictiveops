@@ -6,7 +6,7 @@ Checks:
   1. Python version
   2. Every package in requirements.txt imports (and reports installed vs pinned version)
   3. data/raw/050626_175011_train_summary.xlsx exists
-  4. Sheet 'in' has exactly 583 rows x 13 columns
+  4. Sheet 'in' has valid row count and expected 13 columns
 
 Exit code 0 on success, 1 on any failed check.
 """
@@ -23,7 +23,6 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = ROOT / "requirements.txt"
 DATASET = ROOT / "data" / "raw" / "050626_175011_train_summary.xlsx"
 SHEET = "in"
-EXPECTED_SHAPE = (583, 13)
 EXPECTED_COLUMNS = [
     "DeviceID", "Time", "Train Dir", "Rake Type", "Coach Count", "Axle Count",
     "Max Right Temp", "Max Left Temp", "Max Diff Temp", "Avg Speed",
@@ -119,10 +118,10 @@ def check_dataset() -> bool:
     log.info("Columns: %s", list(df.columns))
 
     ok = True
-    if df.shape != EXPECTED_SHAPE:
+    if df.shape[1] != len(EXPECTED_COLUMNS) or len(df) == 0:
         log.error(
-            "Shape mismatch: expected %s, got %s. FIX: confirm you copied the original, unmodified export.",
-            EXPECTED_SHAPE, df.shape,
+            "Shape mismatch: expected (N, %d) with N > 0, got %s. FIX: confirm you copied the original, unmodified export.",
+            len(EXPECTED_COLUMNS), df.shape,
         )
         ok = False
     if list(df.columns) != EXPECTED_COLUMNS:
