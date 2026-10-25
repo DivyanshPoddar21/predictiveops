@@ -14,7 +14,7 @@ import sys
 import time
 from collections import defaultdict
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -41,6 +41,15 @@ from preprocessing import (  # noqa: E402
     build_features,
     scale,
     CONTINUOUS_COLS,
+)
+from storage import (  # noqa: E402
+    init_db,
+    save_pass,
+    save_alert,
+    get_alerts,
+    get_history,
+    get_recommendation,
+    record_run,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)-7s %(message)s")
@@ -109,12 +118,19 @@ class ScoreResponse(BaseModel):
     Temp_Resid_Rake: float
     Speed_Imputed: int
     Suspect_Flat_Sensor: int
+    pattern_anomaly: bool = False
+    recommendation: str = ""
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 def _compute_health_index(score: float, model_key: str) -> float:
-    """Map anomaly score → 0..100 health index."""
+    """Map anomaly score → 0..100 health index using clean training scores ECDF."""
+    clean_scores = _state.get("clean_train_ae_scores") if model_key == "autoencoder" else _state.get("clean_train_if_scores")
+    if clean_scores is not None and len(clean_scores) > 0:
+        ecdf = np.searchsorted(clean_scores, score, side="right") / len(clean_scores)
+        return float(round(100.0 * (1.0 - ecdf), 2))
+
     a = _state["thresholds"][model_key]["alert"]
     if a <= 0:
         return 100.0
@@ -324,7 +340,26 @@ def _load_models():
     _state["device_history"] = device_hist
     _state["test_passes"] = test_passes
     _state["known_devices"] = known
+
+    # Load clean train scores from scores.csv for ECDF health index calculation
+    scores_path = ROOT / "data" / "processed" / "scores.csv"
+    if scores_path.exists():
+        sc_df = pd.read_csv(scores_path)
+        clean_mask = (fu_raw["split"] == "train") & (fu_raw["Suspect_Flat_Sensor"] == 0)
+        clean_idx = fu_raw[clean_mask].index
+        _state["clean_train_ae_scores"] = np.sort(sc_df.loc[clean_idx, "ae_score"].values.astype(float))
+        _state["clean_train_if_scores"] = np.sort(sc_df.loc[clean_idx, "if_score"].values.astype(float))
+    else:
+        _state["clean_train_ae_scores"] = np.array([])
+        _state["clean_train_if_scores"] = np.array([])
+
     _state["loaded"] = True
+
+    # Initialize SQLite database
+    try:
+        init_db(config_version=config.get("version", "2.0.0"))
+    except Exception as exc:
+        log.warning("Database init failed: %s", exc)
 
     log.info("Loaded %d devices, %d total history rows",
              len(known), sum(len(v) for v in device_hist.values()))
@@ -414,6 +449,86 @@ def score_pass(record: PassRecord):
     speed_imputed = int(raw_df["Speed_Imputed"].iloc[0])
     suspect_flat = int(raw_df["Suspect_Flat_Sensor"].iloc[0])
 
+    # Pattern anomaly: model flagged (un-gated watch or alert) but gated blocked by temp_resid < gate
+    w_if = _state["thresholds"]["isolation_forest"]["watch"]
+    a_if = _state["thresholds"]["isolation_forest"]["alert"]
+    w_ae = _state["thresholds"]["autoencoder"]["watch"]
+    a_ae = _state["thresholds"]["autoencoder"]["alert"]
+    gate = _state["gate_value"]
+
+    model_flagged = bool(if_score >= w_if or ae_score >= w_ae)
+    gate_blocked = bool(temp_resid < gate)
+    pattern_anomaly = bool(model_flagged and gate_blocked)
+
+    recommendation = get_recommendation(combined_t, pattern_anomaly)
+
+    # Save to SQLite storage
+    now_iso = datetime.now(timezone.utc).isoformat()
+    pass_dict = {
+        "device": dev,
+        "time": record.Time,
+        "rake_type": record.Rake_Type,
+        "rake_group": rake_group,
+        "max_right_temp": record.Max_Right_Temp,
+        "max_left_temp": record.Max_Left_Temp,
+        "max_diff_temp": record.Max_Diff_Temp,
+        "speed": record.Avg_Speed,
+        "features_used": json.dumps({
+            "Temp_Resid_Rake": temp_resid,
+            "Avg Speed": record.Avg_Speed,
+            "Speed_Imputed": speed_imputed,
+            "Suspect_Flat_Sensor": suspect_flat,
+        }),
+        "if_score": if_score,
+        "ae_score": ae_score,
+        "if_health": if_health,
+        "ae_health": ae_health,
+        "if_tier": if_tier,
+        "ae_tier": ae_tier,
+        "combined_tier": combined_t,
+        "static_rule_status": static_status,
+        "static_threshold_degC": static_thr,
+        "temp_resid_rake": temp_resid,
+        "speed_imputed": speed_imputed,
+        "suspect_flat_sensor": suspect_flat,
+        "pattern_anomaly": int(pattern_anomaly),
+        "flags": json.dumps({
+            "speed_imputed": speed_imputed,
+            "suspect_flat_sensor": suspect_flat,
+            "pattern_anomaly": int(pattern_anomaly),
+        }),
+        "recommendation": recommendation,
+        "created_at": now_iso,
+    }
+
+    try:
+        pass_id = save_pass(pass_dict)
+
+        if combined_t in ("Watch", "Alert") or pattern_anomaly:
+            event_type = "pattern-anomaly" if pattern_anomaly else combined_t
+            if combined_t == "Alert":
+                reason = f"Combined tier Alert: Model anomaly score in alert range with thermal rise {temp_resid:.2f}°C >= 5.0°C gate."
+            elif combined_t == "Watch":
+                reason = f"Combined tier Watch: Model anomaly score elevated with thermal rise {temp_resid:.2f}°C >= 5.0°C gate."
+            else:
+                reason = f"Pattern anomaly: Model flagged anomaly (IF={if_score:.4f}, AE={ae_score:.4f}), but thermal rise {temp_resid:.2f}°C < 5.0°C gate."
+
+            alert_dict = {
+                "pass_id": pass_id,
+                "device": dev,
+                "time": record.Time,
+                "event_type": event_type,
+                "tier": combined_t,
+                "reason": reason,
+                "recommendation": recommendation,
+                "temp_resid": temp_resid,
+                "max_temp": max_temp,
+                "created_at": now_iso,
+            }
+            save_alert(alert_dict)
+    except Exception as exc:
+        log.warning("Failed saving pass/alert to storage: %s", exc)
+
     response = ScoreResponse(
         row_id=new_row_id,
         DeviceID=dev,
@@ -430,6 +545,8 @@ def score_pass(record: PassRecord):
         Temp_Resid_Rake=temp_resid,
         Speed_Imputed=speed_imputed,
         Suspect_Flat_Sensor=suspect_flat,
+        pattern_anomaly=pattern_anomaly,
+        recommendation=recommendation,
     )
 
     _append_api_log(response.model_dump())
@@ -504,6 +621,24 @@ def health_check():
     }
 
 
+# ── GET /alerts ──────────────────────────────────────────────────────────────
+
+@app.get("/alerts")
+def list_alerts(limit: int = Query(default=50, ge=1, le=500)):
+    alerts_list = get_alerts(limit=limit)
+    return {"alerts": alerts_list, "count": len(alerts_list)}
+
+
+# ── GET /history/{device_id} ─────────────────────────────────────────────────
+
+@app.get("/history/{device_id}")
+def device_history_endpoint(device_id: str, n: int = Query(default=100, ge=1, le=500)):
+    if device_id not in _state["known_devices"]:
+        raise HTTPException(status_code=404, detail=f"Unknown device: {device_id}")
+    passes_list = get_history(device_id=device_id, n=n)
+    return {"device_id": device_id, "passes": passes_list, "count": len(passes_list)}
+
+
 # ── GET /replay/{device_id} ─────────────────────────────────────────────────
 
 @app.get("/replay/{device_id}")
@@ -537,6 +672,7 @@ class SimulateFaultRequest(BaseModel):
     side: Optional[str] = "left"
     ramp_magnitude: Optional[float] = 20.0
     ramp_length: Optional[int] = 20
+    start_index: Optional[int] = None
 
 
 @app.post("/simulate_fault")
@@ -546,6 +682,7 @@ def simulate_fault(
     side: Optional[str] = Query(default=None),
     ramp_magnitude: Optional[float] = Query(default=None),
     ramp_length: Optional[int] = Query(default=None),
+    start_index: Optional[int] = Query(default=None),
 ):
     dev = (req.device_id if req and req.device_id else None) or device_id
     if not dev or dev not in _state["known_devices"]:
@@ -569,15 +706,22 @@ def simulate_fault(
         raise HTTPException(status_code=400, detail="No history for device")
 
     test_source = _state.get("test_passes", {}).get(dev, pd.DataFrame())
-    if len(test_source) >= length:
-        test_rows = test_source.head(length).copy(deep=True)
+    if len(test_source) < length:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Not enough test rows ({len(test_source)}) for ramp length {length} in test split",
+        )
+
+    # Restrict window strictly to test split; deterministic seed 42 as in evaluate_phase3e.py
+    max_start = len(test_source) - length
+    st_idx = (req.start_index if req and req.start_index is not None else None) or start_index
+    if st_idx is not None:
+        rel_start = max(0, min(int(st_idx), max_start))
     else:
-        test_rows = hist_copy.tail(length).copy(deep=True)
+        rng = np.random.default_rng(42)
+        rel_start = int(rng.integers(0, max_start + 1))
 
-    if len(test_rows) < length:
-        raise HTTPException(status_code=400, detail=f"Not enough test rows ({len(test_rows)}) for ramp length {length}")
-
-    sim_rows = test_rows.head(length).copy(deep=True)
+    sim_rows = test_source.iloc[rel_start : rel_start + length].copy(deep=True)
     ramp = np.linspace(0.0, mag, length)
     temp_col = "Max Left Temp" if s == "left" else "Max Right Temp"
 
@@ -603,6 +747,8 @@ def simulate_fault(
                 original_temps[i],
                 row["Max Right Temp"] if s == "left" else row["Max Left Temp"]
             )),
+            "injected_side_original_temp": float(original_temps[i]),
+            "injected_side_simulated_temp": float(original_temps[i] + ramp[i]),
             "static_threshold_degC": float(static_thr),
             "static_exceeded": bool(max_temp > static_thr),
             "time": str(row["Time"]),
@@ -627,8 +773,12 @@ def simulate_fault(
             temp_resid = score_result["temp_resid_unscaled"]
             if_tier = _tier_from_score(score_result["if_score"], "isolation_forest", temp_resid)
             ae_tier = _tier_from_score(score_result["ae_score"], "autoencoder", temp_resid)
+            if_health = _compute_health_index(score_result["if_score"], "isolation_forest")
+            ae_health = _compute_health_index(score_result["ae_score"], "autoencoder")
             r["if_score"] = score_result["if_score"]
             r["ae_score"] = score_result["ae_score"]
+            r["if_health"] = if_health
+            r["ae_health"] = ae_health
             r["if_tier"] = if_tier
             r["ae_tier"] = ae_tier
             r["combined_tier"] = _combined_tier(if_tier, ae_tier)
@@ -636,6 +786,8 @@ def simulate_fault(
         except Exception as e:
             r["if_score"] = None
             r["ae_score"] = None
+            r["if_health"] = None
+            r["ae_health"] = None
             r["if_tier"] = "Error"
             r["ae_tier"] = "Error"
             r["combined_tier"] = "Error"
@@ -645,20 +797,35 @@ def simulate_fault(
         results.append(r)
 
     model_alert_pass = None
+    ae_alert_pass = None
     static_alert_pass = None
     for r in results:
         if static_alert_pass is None and r["static_exceeded"]:
             static_alert_pass = r["pass_index"]
         if model_alert_pass is None and r.get("combined_tier") == "Alert":
             model_alert_pass = r["pass_index"]
+        if ae_alert_pass is None and r.get("ae_tier") == "Alert":
+            ae_alert_pass = r["pass_index"]
+
+    valid_ae_health = [r["ae_health"] for r in results if r.get("ae_health") is not None]
+    valid_if_health = [r["if_health"] for r in results if r.get("if_health") is not None]
+    min_ae_health = min(valid_ae_health) if valid_ae_health else None
+    min_if_health = min(valid_if_health) if valid_if_health else None
+    min_health_index = min(min_ae_health, min_if_health) if (min_ae_health is not None and min_if_health is not None) else None
 
     return {
         "device_id": dev,
         "side": s,
         "ramp_magnitude_degC": mag,
         "ramp_length_passes": length,
+        "start_index": rel_start,
+        "start_time": str(sim_rows.iloc[0]["Time"]),
         "passes": results,
         "model_first_alert_pass": model_alert_pass,
+        "ae_first_alert_pass": ae_alert_pass,
         "static_first_alert_pass": static_alert_pass,
+        "min_ae_health": min_ae_health,
+        "min_if_health": min_if_health,
+        "min_health_index": min_health_index,
         "label": "SIMULATION – not a real observation",
     }

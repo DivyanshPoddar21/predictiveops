@@ -260,3 +260,102 @@ def test_replay_state_safety():
 def test_api_log_not_polluted_by_tests():
     """Verify that api_log.jsonl is not written or polluted during test execution."""
     assert not api_log.exists() or api_log.stat().st_size == 0
+
+
+# ── Test 9: Alerts endpoint ─────────────────────────────────────────────────
+
+def test_alerts_endpoint():
+    """GET /alerts returns 200 and a list of alerts from the database."""
+    resp = client.get("/alerts?limit=50")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "alerts" in data
+    assert "count" in data
+    assert isinstance(data["alerts"], list)
+    if data["count"] > 0:
+        a = data["alerts"][0]
+        assert "device" in a
+        assert "time" in a
+        assert "event_type" in a
+        assert "reason" in a
+        assert "recommendation" in a
+
+
+# ── Test 10: History endpoint ────────────────────────────────────────────────
+
+def test_history_endpoint():
+    """GET /history/{device_id} returns 200 and passes; unknown device returns 404."""
+    resp = client.get("/history/HABD-BGP-1?n=20")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["device_id"] == "HABD-BGP-1"
+    assert "passes" in data
+    assert isinstance(data["passes"], list)
+
+    # Unknown device
+    bad = client.get("/history/HABD-UNKNOWN-999")
+    assert bad.status_code == 404
+
+
+# ── Test 11: Recommendation text and pattern anomaly flag ───────────────────
+
+def test_recommendation_and_pattern_anomaly():
+    """Verify recommendation texts and pattern_anomaly behavior in /score."""
+    normal_payload = {
+        "DeviceID": "HABD-BGP-1",
+        "Time": "2026-06-05 22:00:00",
+        "Train Dir": "UP",
+        "Rake Type": "ICF",
+        "Coach Count": 12,
+        "Axle Count": 48,
+        "Max Right Temp": 35.0,
+        "Max Left Temp": 35.0,
+        "Max Diff Temp": 0.0,
+        "Avg Speed": 50.0,
+    }
+    resp = client.post("/score", json=normal_payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "recommendation" in data
+    assert data["combined_tier"] == "Normal"
+    if not data["pattern_anomaly"]:
+        assert data["recommendation"] == "No action. Continue routine monitoring."
+    else:
+        assert data["recommendation"] == (
+            "Unusual pattern without a temperature rise of 5 degC or more over baseline. "
+            "Check data quality (sensor or speed reading)."
+        )
+
+    # Test Alert recommendation text
+    alert_payload = {
+        "DeviceID": "HABD-BGP-1",
+        "Time": "2026-06-05 22:30:00",
+        "Train Dir": "UP",
+        "Rake Type": "ICF",
+        "Coach Count": 12,
+        "Axle Count": 48,
+        "Max Right Temp": 78.0,
+        "Max Left Temp": 40.0,
+        "Max Diff Temp": 38.0,
+        "Avg Speed": 50.0,
+    }
+    resp_alert = client.post("/score", json=alert_payload)
+    assert resp_alert.status_code == 200
+    data_alert = resp_alert.json()
+    assert data_alert["combined_tier"] == "Alert"
+    assert data_alert["recommendation"] == (
+        "Recommend TxR inspection of this train's axle boxes at the next opportunity "
+        "(check the hotter side first). This prototype supports, and does not replace, "
+        "the static HABD alarm rules."
+    )
+
+
+# ── Test 12: Real SQLite database is never touched under pytest ─────────────
+
+def test_real_db_not_touched_by_tests():
+    """Verify data/processed/predictiveops.db is never used as active DB during pytest."""
+    from src.storage import get_db_path, REAL_DB_PATH
+    active_path = get_db_path()
+    assert active_path != REAL_DB_PATH, f"Active DB path {active_path} should not be real DB path under pytest!"
+    assert "test" in str(active_path).lower()
+
