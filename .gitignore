@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+data/processed/api_log.jsonl
+data/processed/predictiveops.db
+data/processed/scores_orig.csv
+*.log
+.DS_Store

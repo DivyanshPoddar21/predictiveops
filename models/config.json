@@ -1,0 +1,63 @@
+{
+  "project": "PredictiveOps",
+  "version": "2.0.0",
+  "primary_models": {
+    "isolation_forest": "models/isolation_forest_noflat.joblib",
+    "autoencoder": "models/autoencoder_noflat.keras",
+    "scaler": "models/scaler_noflat.joblib",
+    "baseline_medians": "models/baseline_medians_noflat.json"
+  },
+  "feature_columns_path": "models/feature_columns.json",
+  "thresholds": {
+    "isolation_forest": {
+      "watch": 0.5423476679092013,
+      "alert": 0.6054409210213966
+    },
+    "autoencoder": {
+      "watch": 0.06486852094531058,
+      "alert": 0.08713332623243339
+    }
+  },
+  "gating": {
+    "feature": "Temp_Resid_Rake",
+    "gate_value_degC": 5.0,
+    "condition": "Temp_Resid_Rake >= 5.0"
+  },
+  "static_baselines": {
+    "passenger_engine_unknown_degC": 80.0,
+    "freight_degC": 90.0,
+    "rake_group_mapping": {
+      "ICF": 80.0,
+      "LHB": 80.0,
+      "VANDEBHARAT": 80.0,
+      "ENGINE": 80.0,
+      "UNKNOWN": 80.0,
+      "BCN_FAMILY": 90.0,
+      "FREIGHT_OTHER": 90.0
+    }
+  },
+  "train_test_split": {
+    "cutoff_timestamp": "2026-06-04 14:05:53.600000",
+    "cutoff_iso": "2026-06-04T14:05:53.600000",
+    "train_ratio": 0.8,
+    "train_rows": 463,
+    "test_rows": 120
+  },
+  "comparison_models": {
+    "isolation_forest": "models/isolation_forest.joblib",
+    "autoencoder": "models/autoencoder.keras",
+    "scaler": "models/scaler.joblib",
+    "baseline_medians": "models/baseline_medians.json",
+    "thresholds": {
+      "isolation_forest": {
+        "watch": 0.5436677055281118,
+        "alert": 0.6043286522563719
+      },
+      "autoencoder": {
+        "watch": 0.07071696594357488,
+        "alert": 0.09872694805264473
+      }
+    }
+  },
+  "notes": "The original models (listed under comparison_models) are kept only for comparison because their baselines were contaminated by suspect flat-sensor rows on HABD-BHLE-1. The _noflat variant, which excludes Suspect_Flat_Sensor==1 rows from training, is the primary model set."
+}
