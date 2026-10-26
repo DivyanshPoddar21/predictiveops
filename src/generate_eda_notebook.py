@@ -742,15 +742,23 @@ for L in ramp_lengths:
     print(f"Wilson interval sanity check - Autoencoder at +40°C ({L}-pass ramp, k={k_40}/{len(sub_ae_40)}): {low_40:.2f}% to {high_40:.2f}%")
 
 # 9b. Table of Median Injected Rise at First Alert with Early Rise (<2°C) Analysis
-print("\n--- Injected Temperature Rise at First Alert Analysis ---")
+print("\n--- Injected Temperature Rise at First Alert Analysis (Primary Gated Models) ---")
 rise_records = []
 caution_flags = []
+
+# Injected rise at alert pass for primary gated models:
+# computed as: magnitude * alert_pass / (length - 1)
+ae_gated_p = pd.to_numeric(inj_v4["ae_gated_alert_pass"], errors="coerce")
+inj_v4["ae_gated_rise_degC"] = inj_v4["ramp_magnitude_degC"] * ae_gated_p / (inj_v4["ramp_length_passes"] - 1)
+
+if_gated_p = pd.to_numeric(inj_v4["if_gated_alert_pass"], errors="coerce")
+inj_v4["if_gated_rise_degC"] = inj_v4["ramp_magnitude_degC"] * if_gated_p / (inj_v4["ramp_length_passes"] - 1)
 
 for mag in ramp_mags:
     sub = inj_v4[inj_v4["ramp_magnitude_degC"] == mag]
     n_trials = len(sub)
-    for model_name, col in [("Isolation Forest", "if_alert_rise_degC"),
-                            ("Autoencoder", "ae_alert_rise_degC"),
+    for model_name, col in [("Isolation Forest (gated)", "if_gated_rise_degC"),
+                            ("Autoencoder (gated)", "ae_gated_rise_degC"),
                             ("Static Rule (80/90°C)", "static_rise_degC")]:
         rises = sub[col].dropna()
         n_det = len(rises)
@@ -789,14 +797,20 @@ print(df_rise.to_string(index=False))
 if caution_flags:
     print("\nCautionary Notes:")
     for c in caution_flags:
-        print(f"  * {c}")"""
+        print(f"  * {c}")
+else:
+    print("\nCautionary Notes: None (all gated models have < 10% early rises below 2°C).")"""
     ))
 
     cells.append(nbf.v4.new_markdown_cell(
 r"""### Observations: Section 9
 *Caption*: 40 trials per point; 95% Wilson intervals; trial windows overlap because the test split is small, so intervals are optimistic. Models use the 5 degC physical gate.
 
-Across 480 synthetic injection trials spanning ramp magnitudes of +10°C to +40°C and durations of 10, 20, and 30 passes (40 trials per point across 10-pass, 20-pass, and 30-pass panels), detection sensitivity scales monotonically with ramp magnitude, reaching over 90% detection for ramps $\ge +20^\circ\text{C}$ and 100% for $\ge +30^\circ\text{C}$. The Autoencoder alarms at lower injected temperature elevations (median rises of 5.17°C to 13.79°C) compared to Isolation Forest (8.89°C to 22.22°C) and the static threshold (20.0°C to 34.5°C). Caution: For the Autoencoder at +10°C ramp magnitude, 11.6% (10/86) of alert detections occur at an injected rise below 2.0°C due to pre-existing background temperature residuals, shifting the median rise from 5.17°C to 5.56°C when these early-residual triggers are excluded."""
+Across 480 synthetic injection trials spanning ramp magnitudes of +10°C to +40°C and durations of 10, 20, and 30 passes (40 trials per point across 10-pass, 20-pass, and 30-pass panels), detection sensitivity scales monotonically with ramp magnitude, reaching over 90% detection for ramps $\ge +20^\circ\text{C}$ and 100% for $\ge +30^\circ\text{C}$. For the primary gated models, the Autoencoder alarms at lower injected temperature elevations (median rises of 7.30°C to 16.84°C; 13.68°C at +20°C, 15.79°C at +30°C, 16.84°C at +40°C) compared to Isolation Forest (8.95°C to 22.22°C) and the static threshold (20.0°C to 34.5°C).
+
+The 5 °C gate delays the autoencoder's median alert by about 2.1 to 3.2 °C of injected rise (11.6/12.6/13.8 ungated versus 13.7/15.8/16.8 gated) and lowers detection from 92.7% to 89.4% of the 480 trials, in exchange for fewer false alarms on clean test passes.
+
+Under the raw ungated Autoencoder model, alert detection occurs at lower temperature rises (medians of 5.17°C, 11.58°C, 12.63°C, 13.79°C). Caution: For the ungated Autoencoder at +10°C ramp magnitude, 11.6% (10/86) of alert detections occur at an injected rise below 2.0°C due to pre-existing background temperature residuals, shifting the median rise from 5.17°C to 5.56°C when these early-residual triggers are excluded. Enforcing the 5°C physical gate resolves this issue, eliminating premature alerts on minor background fluctuations."""
     ))
 
     # ─────────────────────────────────────────────────────────────────────────

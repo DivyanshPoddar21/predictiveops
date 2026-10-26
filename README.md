@@ -81,4 +81,5 @@ uvicorn src.api:app --port 8000
 - **Short Time Window**: The models are trained on approximately 6 days of operational wayside detector data (31 May to 5 June 2026).
 - **No Real Failure Ground Truth**: The observational dataset contains no confirmed real bearing failures or catastrophic journal burn-offs.
 - **Simulated Fault Testing**: Performance evaluations and lead-time comparisons against static rules are evaluated strictly via synthetic ramp-heating fault injections.
+- **Physical Gate Trade-off**: The 5 °C gate delays the autoencoder's median alert by about 2.1 to 3.2 °C of injected rise (11.6/12.6/13.8 ungated versus 13.7/15.8/16.8 gated) and lowers detection from 92.7% to 89.4% of the 480 trials, in exchange for fewer false alarms on clean test passes.
 - **Single Training Window Thresholds**: Model alert and watch thresholds were calibrated empirically over a single training window; real-world deployment across seasons and differing ambient weather conditions requires periodic baseline recalibration.
