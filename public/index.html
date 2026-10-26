@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PredictiveOps – TxR Dashboard</title>
+    <meta name="description" content="PredictiveOps Hot Bearing Detection Dashboard – Research Prototype for Railway Axle Temperature Monitoring">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d27;
+            --bg-card: #21242f;
+            --bg-card-hover: #282c3a;
+            --border: #2d3140;
+            --text-primary: #e4e6ed;
+            --text-secondary: #8b8fa3;
+            --text-muted: #5a5e72;
+            --accent-blue: #4c8bff;
+            --accent-blue-dim: rgba(76,139,255,0.15);
+            --accent-green: #34d399;
+            --accent-green-dim: rgba(52,211,153,0.15);
+            --accent-amber: #fbbf24;
+            --accent-amber-dim: rgba(251,191,36,0.15);
+            --accent-red: #f87171;
+            --accent-red-dim: rgba(248,113,113,0.15);
+            --accent-magenta: #ff0055;
+            --accent-purple: #a78bfa;
+            --gradient-1: linear-gradient(135deg, #4c8bff 0%, #a78bfa 100%);
+            --shadow: 0 4px 24px rgba(0,0,0,0.3);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ── Banners ─────────────────────────────────────────────── */
+        .banner {
+            background: linear-gradient(90deg, rgba(251,191,36,0.12) 0%, rgba(248,113,113,0.10) 100%);
+            border-bottom: 1px solid rgba(251,191,36,0.25);
+            padding: 10px 24px;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--accent-amber);
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .demo-banner {
+            background: linear-gradient(90deg, rgba(76,139,255,0.18) 0%, rgba(167,139,250,0.18) 100%);
+            border-bottom: 1px solid rgba(76,139,255,0.35);
+            color: #93c5fd;
+            padding: 8px 24px;
+            text-align: center;
+            font-size: 0.83rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            position: sticky;
+            top: 37px;
+            z-index: 98;
+            backdrop-filter: blur(12px);
+        }
+
+        .api-unreachable-banner {
+            background: linear-gradient(90deg, #dc2626 0%, #991b1b 100%);
+            color: #ffffff;
+            padding: 12px 24px;
+            text-align: center;
+            font-size: 0.86rem;
+            font-weight: 600;
+            border-bottom: 2px solid #ef4444;
+            display: none;
+            position: sticky;
+            top: 37px;
+            z-index: 99;
+        }
+
+        /* ── Header ─────────────────────────────────────────────── */
+        .header {
+            padding: 24px 32px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.5); }
+            50% { box-shadow: 0 0 0 6px rgba(52,211,153,0); }
+        }
+
+        /* ── Layout ─────────────────────────────────────────────── */
+        .container { padding: 20px 32px 40px; max-width: 1440px; margin: 0 auto; }
+
+        /* ── About Section ───────────────────────────────────────── */
+        .about-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 20px;
+        }
+        .about-card h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .about-card p {
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        .controls-bar {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .device-select {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+        .btn {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn:hover { background: var(--bg-card-hover); border-color: var(--accent-blue); }
+        .btn-primary {
+            background: var(--accent-blue);
+            color: #fff;
+            border-color: var(--accent-blue);
+        }
+        .btn-primary:hover { background: #3b7ae8; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* ── Summary Cards ───────────────────────────────────────── */
+        .cards-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+        .card-label {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+        .card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        .card-value.blue { color: var(--accent-blue); }
+        .card-value.green { color: var(--accent-green); }
+        .card-value.amber { color: var(--accent-amber); }
+        .card-value.red { color: var(--accent-red); }
+        .card-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ── Chart Section ───────────────────────────────────────── */
+        .chart-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .chart-container h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .chart-canvas-wrap {
+            height: 380px;
+            position: relative;
+        }
+
+        /* ── Table Section ───────────────────────────────────────── */
+        .table-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+        .table-container h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        tr:hover td { background: rgba(76,139,255,0.04); }
+
+        .tier-normal { color: var(--accent-green); font-weight: 600; }
+        .tier-watch { color: var(--accent-amber); font-weight: 600; }
+        .tier-alert { color: var(--accent-red); font-weight: 600; }
+
+        .flag-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            margin-right: 4px;
+            cursor: help;
+        }
+        .flag-pattern-anomaly {
+            background: rgba(167,139,250,0.18);
+            color: var(--accent-purple);
+            border: 1px solid rgba(167,139,250,0.35);
+        }
+        .flag-speed {
+            background: rgba(76,139,255,0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(76,139,255,0.3);
+        }
+        .flag-sensor {
+            background: rgba(251,191,36,0.15);
+            color: var(--accent-amber);
+            border: 1px solid rgba(251,191,36,0.3);
+        }
+
+        .rec-cell {
+            white-space: normal;
+            max-width: 320px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.35;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 36px 16px;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+
+        /* ── Alerts Panel ───────────────────────────────────────── */
+        .alerts-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .alerts-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .alerts-panel h2 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .alerts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .alert-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: border-color 0.2s;
+        }
+        .alert-card.alert-border-alert { border-left: 4px solid var(--accent-red); }
+        .alert-card.alert-border-watch { border-left: 4px solid var(--accent-amber); }
+        .alert-card.alert-border-pattern { border-left: 4px solid var(--accent-purple); }
+        .alert-card:hover { border-color: var(--accent-blue); }
+
+        .alert-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+        }
+        .alert-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .alert-badge.alert { background: var(--accent-red-dim); color: var(--accent-red); }
+        .alert-badge.watch { background: var(--accent-amber-dim); color: var(--accent-amber); }
+        .alert-badge.pattern { background: rgba(167,139,250,0.18); color: var(--accent-purple); }
+        .alert-reason {
+            font-size: 0.82rem;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .alert-rec {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            background: rgba(0,0,0,0.2);
+            padding: 6px 10px;
+            border-radius: 4px;
+            border-left: 2px solid var(--accent-blue);
+        }
+
+        /* ── Simulate Panel ─────────────────────────────────────── */
+        .sim-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .sim-panel h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .sim-panel .sim-label {
+            font-size: 0.78rem;
+            color: var(--accent-amber);
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        .sim-controls {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: end;
+            margin-bottom: 18px;
+        }
+        .sim-controls label {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .sim-controls select, .sim-controls input {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-family: inherit;
+            font-size: 0.85rem;
+        }
+        .sim-results {
+            display: none;
+            margin-top: 12px;
+        }
+        .sim-results.visible { display: block; }
+        .sim-chart-wrap { height: 320px; position: relative; margin-bottom: 14px; }
+        .sim-summary {
+            font-size: 0.86rem;
+            padding: 14px 18px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            border-left: 3px solid var(--accent-blue);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        /* ── Responsive ─────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            .header { padding: 16px; }
+            .cards-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="banner">
+    ⚠ Research prototype. Trained on ~6 days of data (31 May – 5 Jun 2026). Not validated on real bearing failures.
+</div>
+
+<div id="demoModeBanner" class="demo-banner" style="display: none;">
+    Demo mode: results precomputed by the same pipeline; not a live service.
+</div>
+
+<div class="api-unreachable-banner" id="apiUnreachableBanner">
+    ⚠ API Unreachable – Unable to connect to the PredictiveOps scoring server at http://localhost:8000. Please verify the backend service is running.
+</div>
+
+<div class="header">
+    <h1 id="title">PredictiveOps – TxR Dashboard</h1>
+    <div class="header-actions">
+        <div class="status-dot" id="statusDot" title="API status"></div>
+        <span id="statusText" style="font-size:0.82rem;color:var(--text-secondary);">Connecting...</span>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- About 5 °C Physical Temperature Gate -->
+    <div class="about-card">
+        <h3>ℹ️ About the 5 °C Physical Temperature Gate</h3>
+        <p>
+            PredictiveOps pairs machine learning anomaly detection (Isolation Forest &amp; Autoencoder) with domain physics.
+            While machine learning models evaluate multidimensional patterns (speed, coach count, axle count, left-right divergence),
+            to eliminate false alarms from ambient temperature shifts, speed variations, or sensor drift without true bearing heating,
+            an Alert or Watch is <strong>only escalated if the bearing temperature residual over its rake-group baseline is &ge; 5.0 °C</strong>.
+            Statistical anomalies without this thermal rise (&Delta;T &lt; 5.0 °C) are flagged as <em>"pattern anomaly, no thermal rise (not escalated)"</em>
+            for sensor and data-quality inspection without triggering unneeded rolling-stock stops.
+        </p>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-bar">
+        <select id="deviceSelect" class="device-select">
+            <option value="HABD-BGP-1">HABD-BGP-1</option>
+            <option value="HABD-BGP-2">HABD-BGP-2</option>
+            <option value="HABD-BHLE-1">HABD-BHLE-1</option>
+        </select>
+        <button class="btn btn-primary" id="replayBtn" onclick="startReplay()">▶ Replay Test Passes</button>
+        <button class="btn" id="stopBtn" onclick="stopReplay()" disabled>⏹ Stop</button>
+        <span id="replayStatus" style="font-size:0.82rem;color:var(--text-muted);"></span>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="cards-row">
+        <div class="card">
+            <div class="card-label">Passes Scored</div>
+            <div class="card-value blue" id="cardTotal">0</div>
+            <div class="card-sub" id="cardTotalSub">stored &amp; scored</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Normal</div>
+            <div class="card-value green" id="cardNormal">0</div>
+            <div class="card-sub">operating within baseline</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Watch</div>
+            <div class="card-value amber" id="cardWatch">0</div>
+            <div class="card-sub">elevated score + 5°C gate</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Alert</div>
+            <div class="card-value red" id="cardAlert">0</div>
+            <div class="card-sub">alert score + 5°C gate</div>
+        </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-container">
+        <h2>Temperature &amp; Health Index Over Time</h2>
+        <div class="chart-canvas-wrap">
+            <canvas id="mainChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Recent Passes Table -->
+    <div class="table-container">
+        <h2>Recent Passes (last 30)</h2>
+        <table id="passesTable">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Rake Type</th>
+                    <th>Max Temp (°C)</th>
+                    <th>Residual vs Baseline</th>
+                    <th>Tier</th>
+                    <th>Static Rule</th>
+                    <th>Flags</th>
+                    <th>Recommendation (Decision Support)</th>
+                </tr>
+            </thead>
+            <tbody id="passesBody">
+                <tr><td colspan="8" class="empty-state">Loading stored passes...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Alerts Panel Feed -->
+    <div class="alerts-panel">
+        <div class="alerts-panel-header">
+            <h2>🚨 Alerts &amp; Event Feed (from /alerts)</h2>
+            <button class="btn" onclick="fetchAlertsFeed()" style="font-size:0.75rem;padding:4px 10px;">↻ Refresh Feed</button>
+        </div>
+        <div class="alerts-list" id="alertsList">
+            <div style="font-size:0.82rem;color:var(--text-muted);padding:10px;">Loading alerts feed...</div>
+        </div>
+    </div>
+
+    <!-- Simulate Fault -->
+    <div class="sim-panel">
+        <h2>🔬 Simulate Fault Injection</h2>
+        <div class="sim-label">SIMULATION – injects a gradual temperature ramp into test passes to compare model detection vs. static threshold rule.</div>
+        <div class="sim-controls">
+            <label>
+                Device
+                <select id="simDevice">
+                    <option value="HABD-BGP-1" selected>HABD-BGP-1</option>
+                    <option value="HABD-BGP-2">HABD-BGP-2</option>
+                    <option value="HABD-BHLE-1">HABD-BHLE-1</option>
+                </select>
+            </label>
+            <label>
+                Side
+                <select id="simSide">
+                    <option value="left" selected>Left</option>
+                    <option value="right">Right</option>
+                </select>
+            </label>
+            <label>
+                Ramp (+°C)
+                <select id="simMag">
+                    <option value="10">+10°C</option>
+                    <option value="20" selected>+20°C</option>
+                    <option value="30">+30°C</option>
+                    <option value="40">+40°C</option>
+                </select>
+            </label>
+            <label>
+                Length (passes)
+                <select id="simLen">
+                    <option value="10">10 passes</option>
+                    <option value="20" selected>20 passes</option>
+                    <option value="30">30 passes</option>
+                </select>
+            </label>
+            <button class="btn btn-primary" onclick="runSimulation()">Run Simulation</button>
+        </div>
+        <div class="sim-results" id="simResults">
+            <div class="sim-chart-wrap">
+                <canvas id="simChart"></canvas>
+            </div>
+            <div class="sim-summary" id="simSummary"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ── State ───────────────────────────────────────────────────────────────────
+let mainChart = null;
+let simChart = null;
+let replayRunning = false;
+let replayTimeout = null;
+let scoredPasses = [];  // {time, maxTemp, aeHealth, tier, recommendation, ...}
+let tierCounts = { Normal: 0, Watch: 0, Alert: 0 };
+
+const API = '';  // same origin
+
+// ── PredictiveOps Static Demo Data Layer ────────────────────────────────────
+let isDemoMode = Boolean(window.PREDICTIVEOPS_DEMO);
+const origFetch = window.fetch;
+const historyCache = {}; // device -> { list: [], map: Map }
+
+function enableDemoMode() {
+    isDemoMode = true;
+    const banner = document.getElementById('demoModeBanner');
+    if (banner) banner.style.display = 'block';
+    const unreachable = document.getElementById('apiUnreachableBanner');
+    if (unreachable) unreachable.style.display = 'none';
+    const dot = document.getElementById('statusDot');
+    if (dot) dot.style.background = 'var(--accent-blue)';
+    const txt = document.getElementById('statusText');
+    if (txt) txt.textContent = 'Demo Mode (Precomputed)';
+}
+
+async function ensureHistoryCached(deviceId) {
+    if (historyCache[deviceId]) return historyCache[deviceId];
+    try {
+        const resp = await origFetch(`demo/history_${deviceId}.json`);
+        if (resp.ok) {
+            const data = await resp.json();
+            const map = new Map();
+            (data.passes || []).forEach(p => {
+                map.set(String(p.time), p);
+                if (p.id !== undefined) map.set(`row_${p.id}`, p);
+            });
+            historyCache[deviceId] = { list: data.passes || [], map: map };
+            return historyCache[deviceId];
+        }
+    } catch (e) {
+        console.warn('Failed caching history for ' + deviceId, e);
+    }
+    return null;
+}
+
+async function handleDemoRequest(urlStr, method, init) {
+    enableDemoMode();
+
+    // 1. Health check
+    if (urlStr === '/health' || urlStr.endsWith('/health')) {
+        return origFetch('demo/health.json');
+    }
+
+    // 2. Devices list
+    if (urlStr.includes('/devices') && !urlStr.includes('/devices/')) {
+        return origFetch('demo/devices.json');
+    }
+
+    // 3. Alerts feed
+    if (urlStr.includes('/alerts')) {
+        return origFetch('demo/alerts.json');
+    }
+
+    // 4. Device history
+    const histMatch = urlStr.match(/\/history\/([^?&/]+)/);
+    if (histMatch) {
+        const dev = histMatch[1];
+        return origFetch(`demo/history_${dev}.json`);
+    }
+
+    // 5. Test replay passes
+    const repMatch = urlStr.match(/\/replay\/([^?&/]+)/);
+    if (repMatch) {
+        const dev = repMatch[1];
+        ensureHistoryCached(dev);
+        return origFetch(`demo/replay_${dev}.json`);
+    }
+
+    // 6. Simulate fault injection
+    if (urlStr.includes('/simulate_fault')) {
+        let dev = 'HABD-BGP-1';
+        let side = 'left';
+        let mag = 20;
+        let len = 20;
+
+        if (urlStr.includes('?')) {
+            const q = new URLSearchParams(urlStr.split('?')[1]);
+            dev = q.get('device_id') || dev;
+            side = q.get('side') || side;
+            mag = parseInt(q.get('ramp_magnitude') || '20', 10);
+            len = parseInt(q.get('ramp_length') || '20', 10);
+        }
+        if (init && init.body && typeof init.body === 'string') {
+            try {
+                const b = JSON.parse(init.body);
+                if (b.device_id) dev = b.device_id;
+                if (b.side) side = b.side;
+                if (b.ramp_magnitude !== undefined) mag = parseInt(b.ramp_magnitude, 10);
+                if (b.ramp_length !== undefined) len = parseInt(b.ramp_length, 10);
+            } catch (_) {}
+        }
+
+        return origFetch(`demo/sim_${dev}_${side}_${mag}_${len}.json`);
+    }
+
+    // 7. Score pass during replay
+    if (urlStr.includes('/score') && method === 'POST') {
+        let body = {};
+        if (init && init.body) {
+            body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
+        }
+        const dev = body.DeviceID || 'HABD-BGP-1';
+        const timeStr = String(body.Time || '');
+        const rowId = body.row_id;
+
+        let cached = historyCache[dev];
+        if (!cached) {
+            cached = await ensureHistoryCached(dev);
+        }
+
+        let matched = null;
+        if (cached) {
+            if (timeStr && cached.map.has(timeStr)) {
+                matched = cached.map.get(timeStr);
+            } else if (rowId !== undefined && cached.map.has(`row_${rowId}`)) {
+                matched = cached.map.get(`row_${rowId}`);
+            }
+        }
+
+        if (matched) {
+            const scoreObj = {
+                row_id: matched.id || rowId || 0,
+                DeviceID: dev,
+                Time: matched.time || timeStr,
+                if_score: Number(matched.if_score || 0),
+                ae_score: Number(matched.ae_score || 0),
+                if_health: Number(matched.if_health || 100),
+                ae_health: Number(matched.ae_health || 100),
+                if_gated_tier: matched.if_tier || 'Normal',
+                ae_gated_tier: matched.ae_tier || 'Normal',
+                combined_tier: matched.combined_tier || 'Normal',
+                static_rule_status: matched.static_rule_status || 'OK',
+                static_threshold_degC: Number(matched.static_threshold_degC || 80),
+                Temp_Resid_Rake: Number(matched.temp_resid_rake || 0),
+                Speed_Imputed: Number(matched.speed_imputed || 0),
+                Suspect_Flat_Sensor: Number(matched.suspect_flat_sensor || 0),
+                pattern_anomaly: Boolean(matched.pattern_anomaly),
+                recommendation: matched.recommendation || 'No action. Continue routine monitoring.',
+            };
+            return new Response(JSON.stringify(scoreObj), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+            });
+        }
+
+        const fallbackObj = {
+            row_id: rowId || 0,
+            DeviceID: dev,
+            Time: timeStr,
+            if_score: 0.45,
+            ae_score: 0.01,
+            if_health: 95.0,
+            ae_health: 95.0,
+            if_gated_tier: 'Normal',
+            ae_gated_tier: 'Normal',
+            combined_tier: 'Normal',
+            static_rule_status: 'OK',
+            static_threshold_degC: 80.0,
+            Temp_Resid_Rake: 0.0,
+            Speed_Imputed: 0,
+            Suspect_Flat_Sensor: 0,
+            pattern_anomaly: false,
+            recommendation: 'No action. Continue routine monitoring.',
+        };
+        return new Response(JSON.stringify(fallbackObj), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+        });
+    }
+
+    return origFetch(urlStr, init);
+}
+
+// Global fetch override for transparent demo routing
+window.fetch = async function(resource, init = {}) {
+    const urlStr = (typeof resource === 'string') ? resource : (resource.url || '');
+    const method = (init.method || 'GET').toUpperCase();
+
+    if (isDemoMode) {
+        return handleDemoRequest(urlStr, method, init);
+    }
+
+    if (urlStr === '/health' || urlStr.endsWith('/health')) {
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 1500);
+            const customInit = { ...init, signal: controller.signal };
+            const resp = await origFetch(resource, customInit);
+            clearTimeout(timeoutId);
+            if (resp.ok) {
+                return resp;
+            } else {
+                return handleDemoRequest(urlStr, method, init);
+            }
+        } catch (_) {
+            return handleDemoRequest(urlStr, method, init);
+        }
+    }
+
+    try {
+        return await origFetch(resource, init);
+    } catch (_) {
+        return handleDemoRequest(urlStr, method, init);
+    }
+};
+
+// ── Time Formatter (e.g. "5 Jun 06:46") ─────────────────────────────────────
+function formatDateTime(timeStr) {
+    if (!timeStr) return '';
+    const cleanStr = String(timeStr).replace('T', ' ');
+    const d = new Date(cleanStr.replace(/-/g, '/'));
+    if (isNaN(d.getTime())) {
+        const parts = cleanStr.split(' ');
+        if (parts.length >= 2) {
+            const dateParts = parts[0].split('-');
+            const timeParts = parts[1].split(':');
+            if (dateParts.length === 3 && timeParts.length >= 2) {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const monIdx = parseInt(dateParts[1], 10) - 1;
+                const day = parseInt(dateParts[2], 10);
+                return `${day} ${months[monIdx] || dateParts[1]} ${timeParts[0]}:${timeParts[1]}`;
+            }
+        }
+        return timeStr.substring(0, 16);
+    }
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = d.getDate();
+    const mon = months[d.getMonth()];
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${day} ${mon} ${hh}:${mm}`;
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+    initMainChart();
+    document.getElementById('deviceSelect').addEventListener('change', onDeviceChange);
+    await checkHealth();
+    preloadStoredPasses();
+    fetchAlertsFeed();
+});
+
+async function checkHealth() {
+    try {
+        const resp = await fetch(API + '/health');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const d = await resp.json();
+        const dot = document.getElementById('statusDot');
+        const txt = document.getElementById('statusText');
+        const banner = document.getElementById('apiUnreachableBanner');
+        if (d.status === 'healthy') {
+            if (isDemoMode) {
+                dot.style.background = 'var(--accent-blue)';
+                txt.textContent = 'Connected – v' + (d.config_version || '2.1.0') + ' (Demo Mode)';
+            } else {
+                dot.style.background = 'var(--accent-green)';
+                txt.textContent = 'Connected – v' + d.config_version;
+            }
+            banner.style.display = 'none';
+        }
+    } catch (_) {
+        if (!isDemoMode) {
+            enableDemoMode();
+        }
+    }
+}
+
+// ── Preload latest 30 stored passes on first load ───────────────────────────
+async function preloadStoredPasses() {
+    const device = document.getElementById('deviceSelect').value;
+    try {
+        const resp = await fetch(API + `/history/${device}?n=30`);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const passes = data.passes || [];
+
+        scoredPasses = [];
+        tierCounts = { Normal: 0, Watch: 0, Alert: 0 };
+
+        if (passes.length === 0) {
+            updateTable();
+            updateCards();
+            updateChart();
+            return;
+        }
+
+        passes.forEach(p => {
+            const maxTemp = (p.max_temp !== undefined && p.max_temp !== null)
+                ? Number(p.max_temp)
+                : Math.max(Number(p.max_right_temp || 0), Number(p.max_left_temp || 0));
+
+            const tier = p.combined_tier || 'Normal';
+            scoredPasses.push({
+                time: p.time,
+                maxTemp: maxTemp,
+                aeHealth: Number(p.ae_health || 100),
+                ifHealth: Number(p.if_health || 100),
+                tier: tier,
+                staticStatus: p.static_rule_status || 'OK',
+                staticThreshold: Number(p.static_threshold_degC || 80),
+                tempResid: Number(p.temp_resid_rake || 0),
+                rakeType: p.rake_type || '—',
+                speedImputed: Boolean(p.speed_imputed),
+                suspectFlat: Boolean(p.suspect_flat_sensor),
+                patternAnomaly: Boolean(p.pattern_anomaly),
+                recommendation: p.recommendation || '',
+            });
+
+            tierCounts[tier] = (tierCounts[tier] || 0) + 1;
+        });
+
+        updateCards();
+        updateChart();
+        updateTable();
+    } catch (err) {
+        console.warn('Could not preload stored passes:', err);
+        if (!isDemoMode) {
+            const banner = document.getElementById('apiUnreachableBanner');
+            banner.style.display = 'block';
+        }
+        updateTable();
+    }
+}
+
+// ── Chart ───────────────────────────────────────────────────────────────────
+function initMainChart() {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    mainChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Max Temp (°C)',
+                    data: [],
+                    borderColor: '#4c8bff',
+                    backgroundColor: 'rgba(76,139,255,0.08)',
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#4c8bff',
+                    fill: true,
+                    yAxisID: 'y',
+                    tension: 0.3,
+                },
+                {
+                    label: 'Min Health Index (Driving Tier)',
+                    data: [],
+                    borderColor: '#a78bfa',
+                    borderWidth: 2.5,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#a78bfa',
+                    fill: false,
+                    yAxisID: 'y1',
+                    tension: 0.3,
+                },
+                {
+                    label: 'AE Health Index',
+                    data: [],
+                    borderColor: '#34d399',
+                    borderWidth: 1.8,
+                    pointRadius: 2,
+                    borderDash: [5, 3],
+                    fill: false,
+                    yAxisID: 'y1',
+                    tension: 0.3,
+                },
+                {
+                    label: 'IF Health Index',
+                    data: [],
+                    borderColor: '#38bdf8',
+                    borderWidth: 1.8,
+                    pointRadius: 2,
+                    borderDash: [5, 3],
+                    fill: false,
+                    yAxisID: 'y1',
+                    tension: 0.3,
+                },
+                {
+                    label: 'Watch Threshold (HI ≈ 5)',
+                    data: [],
+                    borderColor: '#fbbf24',
+                    borderWidth: 1.8,
+                    borderDash: [6, 4],
+                    pointRadius: 0,
+                    fill: false,
+                    yAxisID: 'y1',
+                },
+                {
+                    label: 'Alert Threshold (HI ≈ 1)',
+                    data: [],
+                    borderColor: '#f87171',
+                    borderWidth: 1.8,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                    fill: false,
+                    yAxisID: 'y1',
+                },
+                {
+                    label: 'Static Rule (°C)',
+                    data: [],
+                    borderColor: '#ff0055',
+                    borderWidth: 2.5,
+                    borderDash: [8, 4],
+                    pointRadius: 0,
+                    fill: false,
+                    yAxisID: 'y',
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    labels: { color: '#8b8fa3', font: { size: 11, family: 'Inter' }, usePointStyle: true, pointStyle: 'line' }
+                },
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#5a5e72', font: { size: 10 }, maxRotation: 35, maxTicksLimit: 12 },
+                    grid: { color: 'rgba(45,49,64,0.5)' },
+                },
+                y: {
+                    position: 'left',
+                    title: { display: true, text: 'Temperature (°C)', color: '#8b8fa3', font: { size: 11 } },
+                    ticks: { color: '#5a5e72', font: { size: 10 } },
+                    grid: { color: 'rgba(45,49,64,0.3)' },
+                },
+                y1: {
+                    position: 'right',
+                    title: { display: true, text: 'Health Index (0–100)', color: '#8b8fa3', font: { size: 11 } },
+                    ticks: { color: '#5a5e72', font: { size: 10 } },
+                    grid: { drawOnChartArea: false },
+                    min: 0,
+                    max: 100,
+                },
+            },
+        },
+    });
+}
+
+function updateChart() {
+    const labels = scoredPasses.map(p => formatDateTime(p.time));
+    mainChart.data.labels = labels;
+    mainChart.data.datasets[0].data = scoredPasses.map(p => p.maxTemp);
+    mainChart.data.datasets[1].data = scoredPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
+    mainChart.data.datasets[2].data = scoredPasses.map(p => p.aeHealth);
+    mainChart.data.datasets[3].data = scoredPasses.map(p => p.ifHealth);
+    mainChart.data.datasets[4].data = scoredPasses.map(() => 5);
+    mainChart.data.datasets[5].data = scoredPasses.map(() => 1);
+    mainChart.data.datasets[6].data = scoredPasses.map(p => p.staticThreshold || 80);
+    mainChart.update('none');
+}
+
+// ── Table ───────────────────────────────────────────────────────────────────
+function updateTable() {
+    const tbody = document.getElementById('passesBody');
+    if (!scoredPasses || scoredPasses.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No passes recorded yet for this device. Click &ldquo;Replay Test Passes&rdquo; to score test data.</td></tr>`;
+        return;
+    }
+
+    const recent = scoredPasses.slice(-30).reverse();
+    tbody.innerHTML = recent.map(p => {
+        const tierClass = p.tier === 'Alert' ? 'tier-alert' : p.tier === 'Watch' ? 'tier-watch' : 'tier-normal';
+        const staticClass = p.staticStatus === 'EXCEEDED' ? 'tier-alert' : 'tier-normal';
+        const flags = [];
+        if (p.patternAnomaly) {
+            flags.push('<span class="flag-tag flag-pattern-anomaly" title="pattern anomaly, no thermal rise (not escalated)">⚡ Pattern Anomaly</span>');
+        }
+        if (p.speedImputed) {
+            flags.push('<span class="flag-tag flag-speed" title="Speed was imputed (&gt;130 km/h)">🔧 Speed Imputed</span>');
+        }
+        if (p.suspectFlat) {
+            flags.push('<span class="flag-tag flag-sensor" title="Suspect flat sensor reading (34-36°C)">🌡️ Flat Sensor</span>');
+        }
+
+        const formattedTime = formatDateTime(p.time);
+        return `<tr>
+            <td title="${p.time}">${formattedTime}</td>
+            <td>${p.rakeType || '—'}</td>
+            <td>${p.maxTemp.toFixed(1)}</td>
+            <td>${p.tempResid.toFixed(2)} °C</td>
+            <td><span class="${tierClass}">${p.tier}</span></td>
+            <td><span class="${staticClass}">${p.staticStatus} (${p.staticThreshold}°C)</span></td>
+            <td>${flags.join(' ') || '—'}</td>
+            <td class="rec-cell" title="${p.recommendation || ''}">${p.recommendation || '—'}</td>
+        </tr>`;
+    }).join('');
+}
+
+function updateCards() {
+    const total = scoredPasses.length;
+    document.getElementById('cardTotal').textContent = total;
+    document.getElementById('cardNormal').textContent = tierCounts.Normal;
+    document.getElementById('cardWatch').textContent = tierCounts.Watch;
+    document.getElementById('cardAlert').textContent = tierCounts.Alert;
+}
+
+// ── Alerts Feed (/alerts) ───────────────────────────────────────────────────
+async function fetchAlertsFeed() {
+    const container = document.getElementById('alertsList');
+    try {
+        const resp = await fetch(API + '/alerts?limit=50');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const alerts = data.alerts || [];
+
+        if (alerts.length === 0) {
+            container.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:14px;text-align:center;">No alerts recorded in database yet.</div>`;
+            return;
+        }
+
+        container.innerHTML = alerts.map(a => {
+            const isAlert = a.event_type === 'Alert' || a.tier === 'Alert';
+            const isWatch = a.event_type === 'Watch' || a.tier === 'Watch';
+            const isPattern = a.event_type === 'pattern-anomaly';
+
+            const borderClass = isAlert ? 'alert-border-alert' : isWatch ? 'alert-border-watch' : 'alert-border-pattern';
+            const badgeClass = isAlert ? 'alert' : isWatch ? 'watch' : 'pattern';
+            const badgeText = isPattern ? 'Pattern Anomaly' : a.event_type;
+
+            return `
+            <div class="alert-card ${borderClass}">
+                <div class="alert-top">
+                    <div>
+                        <span class="alert-badge ${badgeClass}">${badgeText}</span>
+                        <strong style="margin-left:8px;font-size:0.83rem;">${a.device}</strong>
+                    </div>
+                    <span style="color:var(--text-muted);">${formatDateTime(a.time)}</span>
+                </div>
+                <div class="alert-reason">${a.reason}</div>
+                <div class="alert-rec">💡 <strong>Action:</strong> ${a.recommendation}</div>
+            </div>`;
+        }).join('');
+    } catch (err) {
+        container.innerHTML = `<div style="font-size:0.82rem;color:var(--accent-red);padding:10px;">Failed to load alerts feed.</div>`;
+    }
+}
+
+// ── Replay ──────────────────────────────────────────────────────────────────
+async function onDeviceChange() {
+    stopReplay();
+    preloadStoredPasses();
+}
+
+async function startReplay() {
+    const device = document.getElementById('deviceSelect').value;
+    replayRunning = true;
+    document.getElementById('replayBtn').disabled = true;
+    document.getElementById('stopBtn').disabled = false;
+    document.getElementById('replayStatus').textContent = 'Loading test passes...';
+
+    scoredPasses = [];
+    tierCounts = { Normal: 0, Watch: 0, Alert: 0 };
+
+    try {
+        const resp = await fetch(API + `/replay/${device}?n=120`);
+        const data = await resp.json();
+        const passes = data.passes || [];
+
+        if (passes.length === 0) {
+            document.getElementById('replayStatus').textContent = 'No test passes found.';
+            stopReplay();
+            return;
+        }
+
+        document.getElementById('replayStatus').textContent = `Replaying ${passes.length} passes...`;
+        await replayPasses(passes, 0);
+    } catch (err) {
+        document.getElementById('replayStatus').textContent = 'Error: ' + err.message;
+        stopReplay();
+    }
+}
+
+async function replayPasses(passes, idx) {
+    if (!replayRunning || idx >= passes.length) {
+        document.getElementById('replayStatus').textContent = `Done: ${idx} passes scored.`;
+        stopReplay();
+        fetchAlertsFeed();
+        return;
+    }
+
+    const p = passes[idx];
+    try {
+        const resp = await fetch(API + '/score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                'DeviceID': p.DeviceID,
+                'Time': p.Time,
+                'Train Dir': p['Train Dir'],
+                'Rake Type': p['Rake Type'],
+                'Coach Count': p['Coach Count'],
+                'Axle Count': p['Axle Count'],
+                'Max Right Temp': p['Max Right Temp'],
+                'Max Left Temp': p['Max Left Temp'],
+                'Max Diff Temp': p['Max Diff Temp'],
+                'Avg Speed': p['Avg Speed'],
+            }),
+        });
+        const result = await resp.json();
+
+        scoredPasses.push({
+            time: p.Time,
+            maxTemp: Math.max(Number(p['Max Left Temp']), Number(p['Max Right Temp'])),
+            aeHealth: Number(result.ae_health),
+            ifHealth: Number(result.if_health),
+            tier: result.combined_tier,
+            staticStatus: result.static_rule_status,
+            staticThreshold: Number(result.static_threshold_degC),
+            tempResid: Number(result.Temp_Resid_Rake),
+            rakeType: p['Rake Type'],
+            speedImputed: result.Speed_Imputed === 1,
+            suspectFlat: result.Suspect_Flat_Sensor === 1,
+            patternAnomaly: Boolean(result.pattern_anomaly),
+            recommendation: result.recommendation || '',
+        });
+
+        tierCounts[result.combined_tier] = (tierCounts[result.combined_tier] || 0) + 1;
+        updateCards();
+        updateChart();
+        updateTable();
+
+        document.getElementById('replayStatus').textContent = `Pass ${idx + 1}/${passes.length}`;
+    } catch (err) {
+        console.error('Score error:', err);
+    }
+
+    replayTimeout = setTimeout(() => replayPasses(passes, idx + 1), 150);
+}
+
+function stopReplay() {
+    replayRunning = false;
+    if (replayTimeout) clearTimeout(replayTimeout);
+    document.getElementById('replayBtn').disabled = false;
+    document.getElementById('stopBtn').disabled = true;
+}
+
+// ── Simulation ──────────────────────────────────────────────────────────────
+async function runSimulation() {
+    const device = document.getElementById('simDevice').value;
+    const side = document.getElementById('simSide').value;
+    const mag = parseFloat(document.getElementById('simMag').value);
+    const len = parseInt(document.getElementById('simLen').value);
+
+    const resultsDiv = document.getElementById('simResults');
+    const summaryDiv = document.getElementById('simSummary');
+    resultsDiv.classList.remove('visible');
+
+    try {
+        const resp = await fetch(API + `/simulate_fault?device_id=${device}&side=${side}&ramp_magnitude=${mag}&ramp_length=${len}`, {
+            method: 'POST',
+        });
+        if (!resp.ok) {
+            summaryDiv.textContent = 'Error: ' + (await resp.text());
+            resultsDiv.classList.add('visible');
+            return;
+        }
+        const data = await resp.json();
+        const passes = data.passes || [];
+
+        const mAlert = (data.ae_first_alert_pass !== undefined && data.ae_first_alert_pass !== null)
+            ? data.ae_first_alert_pass
+            : data.model_first_alert_pass;
+        const sAlert = data.static_first_alert_pass;
+
+        const simSideTemps = passes.map(p =>
+            p.injected_side_simulated_temp !== undefined ? p.injected_side_simulated_temp : p.max_temp_degC
+        );
+        const origSideTemps = passes.map(p =>
+            p.injected_side_original_temp !== undefined ? p.injected_side_original_temp : p.original_max_temp_degC
+        );
+
+        const pointRadii = passes.map(p => (p.pass_index === mAlert || p.pass_index === sAlert) ? 7 : 3);
+        const pointColors = passes.map(p => {
+            if (p.pass_index === mAlert && p.pass_index === sAlert) return '#a78bfa';
+            if (p.pass_index === mAlert) return '#fbbf24';
+            if (p.pass_index === sAlert) return '#ff0055';
+            return '#4c8bff';
+        });
+
+        if (simChart) simChart.destroy();
+        const ctx = document.getElementById('simChart').getContext('2d');
+        simChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: passes.map(p => 'Pass ' + p.pass_index),
+                datasets: [
+                    {
+                        label: `Simulated Injected (${side}) Temp (°C)`,
+                        data: simSideTemps,
+                        borderColor: '#4c8bff',
+                        backgroundColor: 'rgba(76,139,255,0.08)',
+                        borderWidth: 2,
+                        pointRadius: pointRadii,
+                        pointBackgroundColor: pointColors,
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1.5,
+                        fill: true,
+                        tension: 0.3,
+                    },
+                    {
+                        label: `Original Injected (${side}) Temp (°C)`,
+                        data: origSideTemps,
+                        borderColor: 'rgba(139,143,163,0.5)',
+                        borderWidth: 1.5,
+                        borderDash: [6, 3],
+                        pointRadius: 0,
+                        fill: false,
+                    },
+                    {
+                        label: 'Static Threshold (°C)',
+                        data: passes.map(p => p.static_threshold_degC),
+                        borderColor: '#ff0055',
+                        borderWidth: 2.5,
+                        borderDash: [8, 4],
+                        pointRadius: 0,
+                        fill: false,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#8b8fa3', font: { size: 11, family: 'Inter' } } },
+                    tooltip: {
+                        callbacks: {
+                            afterBody: function(context) {
+                                const idx = context[0].dataIndex;
+                                const p = passes[idx];
+                                if (!p) return '';
+                                const lines = [];
+                                if (p.ae_health !== undefined) lines.push(`AE Health Index: ${Number(p.ae_health).toFixed(1)}`);
+                                if (p.if_health !== undefined) lines.push(`IF Health Index: ${Number(p.if_health).toFixed(1)}`);
+                                if (p.temp_resid_rake !== undefined) lines.push(`Residual vs Baseline: ${Number(p.temp_resid_rake).toFixed(2)} °C`);
+                                if (p.tier) lines.push(`Tier: ${p.tier}`);
+                                return lines;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: '#5a5e72', font: { size: 10 } }, grid: { color: 'rgba(45,49,64,0.5)' } },
+                    y: {
+                        title: { display: true, text: 'Temperature (°C)', color: '#8b8fa3' },
+                        ticks: { color: '#5a5e72' },
+                        grid: { color: 'rgba(45,49,64,0.3)' },
+                    },
+                },
+            },
+        });
+
+        let aeText = "";
+        if (mAlert !== null && passes[mAlert]) {
+            const rise = Number(passes[mAlert].injected_temp_rise_degC).toFixed(1);
+            aeText = `Autoencoder (gated) alerted at pass ${mAlert}, at an injected rise of ${rise} degC.`;
+        } else {
+            aeText = `Autoencoder (gated): never alerted.`;
+        }
+
+        const staticText = sAlert !== null ? `pass ${sAlert}` : `never triggered`;
+        const minHI = (data.min_health_index !== undefined)
+            ? Number(data.min_health_index).toFixed(1)
+            : Math.min(...passes.map(p => Math.min(p.ae_health ?? 100, p.if_health ?? 100))).toFixed(1);
+        const minAE = (data.min_ae_health !== undefined)
+            ? Number(data.min_ae_health).toFixed(1)
+            : Math.min(...passes.map(p => p.ae_health ?? 100)).toFixed(1);
+        const minIF = (data.min_if_health !== undefined)
+            ? Number(data.min_if_health).toFixed(1)
+            : Math.min(...passes.map(p => p.if_health ?? 100)).toFixed(1);
+
+        const exactSummary = `${aeText} Static rule: ${staticText}. Minimum Health Index reached: ${minHI} (AE: ${minAE}, IF: ${minIF}). Single simulated scenario; see the 480-trial validation for aggregate results.`;
+
+        summaryDiv.innerHTML = `<strong>Simulation Result:</strong><br>${exactSummary}`;
+        resultsDiv.classList.add('visible');
+    } catch (err) {
+        summaryDiv.textContent = 'Error: ' + err.message;
+        resultsDiv.classList.add('visible');
+    }
+}
+</script>
+
+</body>
+</html>

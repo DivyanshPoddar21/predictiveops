@@ -1,0 +1,7 @@
+{
+  "devices": [
+    "HABD-BGP-1",
+    "HABD-BGP-2",
+    "HABD-BHLE-1"
+  ]
+}
