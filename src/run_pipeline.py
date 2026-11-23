@@ -19,6 +19,7 @@ Optionally promotes artifacts to models/ and data/processed/ when --promote is p
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import logging
 import math
@@ -112,15 +113,20 @@ def build_autoencoder(n_features: int) -> keras.Model:
 # ── Ingestion ────────────────────────────────────────────────────────────────
 
 def load_and_combine_inputs(input_paths: list[str]) -> pd.DataFrame:
-    """Load one or more xlsx files, sheet 'in', concatenate and deduplicate on DeviceID+Time."""
+    """Load one or more xlsx or csv files, concatenate and deduplicate on DeviceID+Time."""
     dfs = []
     for p_str in input_paths:
         p = Path(p_str)
         if not p.is_file():
             raise FileNotFoundError(f"Input file not found: {p}")
-        log.info("Reading %s (sheet 'in')...", p.name)
-        df = pd.read_excel(p, sheet_name="in", engine="openpyxl")
-        df.columns = [str(c).strip() for c in df.columns]
+        log.info("Reading %s...", p.name)
+        if p.suffix.lower() == ".csv":
+            df = pd.read_csv(p, index_col=False)
+            df = df.iloc[:, :len(EXPECTED_COLUMNS)]
+            df.columns = [str(c).strip() for c in EXPECTED_COLUMNS]
+        else:
+            df = pd.read_excel(p, sheet_name="in", engine="openpyxl")
+            df.columns = [str(c).strip() for c in df.columns]
 
         missing = [c for c in EXPECTED_COLUMNS if c not in df.columns]
         if missing:
@@ -134,10 +140,17 @@ def load_and_combine_inputs(input_paths: list[str]) -> pd.DataFrame:
     def _parse_time(x):
         if pd.isna(x):
             return pd.NaT
+        if isinstance(x, (pd.Timestamp, datetime.datetime, datetime.date)):
+            return pd.to_datetime(x)
         if isinstance(x, (int, float)):
             return pd.to_datetime("1899-12-30") + pd.to_timedelta(x, "D")
         s = str(x).strip().replace("T", " ")
-        return pd.to_datetime(s, format="%Y-%m-%d %H:%M:%S", errors="coerce")
+        t = pd.to_datetime(s, format="%d-%m-%Y %H:%M:%S", errors="coerce")
+        if pd.isna(t):
+            t = pd.to_datetime(s, format="%Y-%m-%d %H:%M:%S", errors="coerce")
+        if pd.isna(t):
+            t = pd.to_datetime(s, errors="coerce")
+        return t
 
     combined["Time"] = combined["Time"].apply(_parse_time)
     combined = combined.dropna(subset=["Time"]).copy()
@@ -392,13 +405,13 @@ def run_retrain(combined_df: pd.DataFrame, out_dir: Path, promote: bool = False)
 
     n_total = len(combined_df)
 
-    # Chronological partition (80/20 by time range, consistent with preprocessing.py)
-    t_min, t_max = combined_df["Time"].min(), combined_df["Time"].max()
-    cutoff_dt = t_min + 0.8 * (t_max - t_min)
-    combined_df["split"] = np.where(combined_df["Time"] <= cutoff_dt, "train", "test")
-    n_train = int((combined_df["split"] == "train").sum())
-    n_test = int((combined_df["split"] == "test").sum())
-    cutoff_time = str(cutoff_dt)
+    # Chronological partition (earliest 80% train, latest 20% test by pass count)
+    combined_df = combined_df.sort_values("Time").reset_index(drop=True)
+    split_idx = int(n_total * 0.8)
+    combined_df["split"] = ["train" if i < split_idx else "test" for i in range(n_total)]
+    n_train = split_idx
+    n_test = n_total - split_idx
+    cutoff_time = str(combined_df.loc[split_idx, "Time"])
     log.info("Dataset split: %d total passes -> %d train, %d test (cutoff=%s)",
              n_total, n_train, n_test, cutoff_time)
 
