@@ -80,6 +80,45 @@ def capture():
         dual_el.scroll_into_view_if_needed()
         dual_el.screenshot(path=str(SCREENSHOT_DIR / "06_data_quality_sensor_panel.png"))
 
+        # 7. Retraining panel
+        print("Capturing 07_retrain_panel.png...")
+        retrain_el = page.locator(".retrain-panel")
+        retrain_el.scroll_into_view_if_needed()
+        retrain_el.screenshot(path=str(SCREENSHOT_DIR / "07_retrain_panel.png"))
+
+        # 8. Chart (All Weeks Daily mode)
+        print("Capturing 08_chart_all_weeks.png...")
+        chart_el = page.locator(".chart-container")
+        chart_el.scroll_into_view_if_needed()
+        page.wait_for_timeout(600)
+        chart_el.screenshot(path=str(SCREENSHOT_DIR / "08_chart_all_weeks.png"))
+
+        # 9. Chart (Single Week 45 Per-Pass mode)
+        print("Selecting Week 45 and capturing 09_chart_week45_per_pass.png...")
+        page.select_option("#novWeekSelect", "45")
+        page.wait_for_timeout(1200)
+        chart_el.scroll_into_view_if_needed()
+        chart_el.screenshot(path=str(SCREENSHOT_DIR / "09_chart_week45_per_pass.png"))
+
+        # Reset Week back to 'all' and capture paginated table
+        page.select_option("#novWeekSelect", "all")
+        page.wait_for_timeout(800)
+        print("Capturing 10_pass_table_paginated.png...")
+        table_el.scroll_into_view_if_needed()
+        table_el.screenshot(path=str(SCREENSHOT_DIR / "10_pass_table_paginated.png"))
+
+        # 11. November Alerts & Event Feed
+        print("Capturing 11_alerts_feed_november.png...")
+        alerts_el = page.locator(".alerts-panel")
+        alerts_el.scroll_into_view_if_needed()
+        alerts_el.screenshot(path=str(SCREENSHOT_DIR / "11_alerts_feed_november.png"))
+
+        # 12. Synthetic stress-test panel
+        print("Capturing 12_sim_panel_november.png...")
+        sim_el = page.locator(".sim-panel")
+        sim_el.scroll_into_view_if_needed()
+        sim_el.screenshot(path=str(SCREENSHOT_DIR / "12_sim_panel_november.png"))
+
         browser.close()
         print("All screenshots successfully captured!")
 

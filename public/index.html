@@ -141,7 +141,7 @@
             font-family: inherit;
             cursor: pointer;
             outline: none;
-            max-width: 480px;
+            max-width: 340px;
         }
 
         .status-dot {
@@ -642,7 +642,7 @@
         }
 
         .comparison-table-wrap {
-            overflow-x: auto;
+            overflow-x: visible;
             margin-bottom: 16px;
         }
 
@@ -651,12 +651,17 @@
             border-collapse: collapse;
             font-size: 0.82rem;
             text-align: left;
+            table-layout: fixed;
         }
 
         .comparison-table th,
         .comparison-table td {
-            padding: 10px 14px;
+            padding: 10px 12px;
             border-bottom: 1px solid var(--border);
+            white-space: normal;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            vertical-align: top;
         }
 
         .comparison-table th {
@@ -852,6 +857,8 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
         .alerts-panel-header h2 {
@@ -1100,9 +1107,8 @@
             <div class="dataset-switch-wrap">
                 <label for="datasetSelect">Dataset:</label>
                 <select id="datasetSelect" class="dataset-select" onchange="onDatasetChange(this.value)">
-                    <option value="june" selected>Review-2 data (31 May-5 Jun, 583 passes)</option>
-                    <option value="november">November data (1 Oct-13 Nov 2026, 4,412 passes, scored by the frozen
-                        Review-2 models; out-of-time evaluation)</option>
+                    <option value="june" selected>Review-2 (May–Jun 2026, 583 passes)</option>
+                    <option value="november">November (Oct–Nov 2026, 4,412 passes)</option>
                 </select>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -1139,7 +1145,7 @@
             <!-- Inspected Event Card (8 Nov 13:17:56 HABD-BGP-1) -->
             <div class="event-card" id="inspectedEventCard">
                 <div class="event-card-header">
-                    <h2>🔍 Inspected Event: 2026-11-08 13:17:56 HABD-BGP-1 (Train <span id="ievTrain">T-024</span>)</h2>
+                    <h2><span>🔍</span><span>Inspected Event: 2026-11-08 13:17:56 HABD-BGP-1 (Train <span id="ievTrain">T-024</span>)</span></h2>
                     <span class="alert-badge alert">Both Models: Alert</span>
                 </div>
                 <div class="event-grid">
@@ -1335,6 +1341,13 @@
                 </div>
                 <div class="comparison-table-wrap">
                     <table class="comparison-table">
+                        <colgroup>
+                            <col style="width: 17%;">
+                            <col style="width: 19%;">
+                            <col style="width: 18%;">
+                            <col style="width: 18%;">
+                            <col style="width: 28%;">
+                        </colgroup>
                         <thead>
                             <tr>
                                 <th>Evaluation Slice</th>
@@ -1361,20 +1374,20 @@
                             <tr>
                                 <td rowspan="3" style="font-weight:600;">480-Trial Ramp Stress Test</td>
                                 <td>Combined Gated Detection</td>
-                                <td><strong>73.5%</strong> (73.54% [69.42, 77.29]%)</td>
-                                <td><strong>76.9%</strong> (76.88% [72.90, 80.42]%)</td>
+                                <td><strong>73.5% [69.4, 77.3]</strong></td>
+                                <td><strong>76.9% [72.9, 80.4]</strong></td>
                                 <td>Overlap in 95% Wilson intervals; no significant difference</td>
                             </tr>
                             <tr>
                                 <td>Autoencoder Gated Detection</td>
-                                <td>73.3% (73.33% [69.20, 77.09]%)</td>
-                                <td>66.5% (66.46% [62.12, 70.54]%)</td>
+                                <td>73.3% [69.2, 77.1]</td>
+                                <td>66.5% [62.1, 70.5]</td>
                                 <td>Frozen AE maintains higher sensitivity</td>
                             </tr>
                             <tr>
                                 <td>Isolation Forest Gated Detection</td>
-                                <td>37.9% (37.92% [33.69, 42.34]%)</td>
-                                <td>75.8% (75.83% [71.81, 79.45]%)</td>
+                                <td>37.9% [33.7, 42.3]</td>
+                                <td>75.8% [71.8, 79.4]</td>
                                 <td>Candidate IF learned wider multi-month baselines</td>
                             </tr>
                         </tbody>
@@ -1447,7 +1460,8 @@
 
         <!-- Chart -->
         <div class="chart-container">
-            <h2>Temperature &amp; Health Index Over Time</h2>
+            <h2 id="mainChartTitle" style="margin-bottom:4px;">Temperature &amp; Health Index Over Time</h2>
+            <div id="mainChartSubtitle" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:14px;"></div>
             <div class="chart-canvas-wrap">
                 <canvas id="mainChart"></canvas>
             </div>
@@ -1458,14 +1472,14 @@
             <div class="table-header-row">
                 <h2 id="tableTitle">Passes Feed</h2>
                 <div class="table-filters" id="tableFilterRow">
-                    <select id="filterTier" class="table-filter-select" onchange="renderFilteredTable()">
+                    <select id="filterTier" class="table-filter-select" onchange="resetPageAndFilter()">
                         <option value="all">All Tiers</option>
                         <option value="Alert">Alerts Only</option>
                         <option value="Watch">Watches Only</option>
                         <option value="Pattern">Pattern Anomalies</option>
                         <option value="Normal">Normal</option>
                     </select>
-                    <select id="filterRake" class="table-filter-select" onchange="renderFilteredTable()">
+                    <select id="filterRake" class="table-filter-select" onchange="resetPageAndFilter()">
                         <option value="all">All Rake Groups</option>
                         <option value="BCN_FAMILY">BCN_FAMILY</option>
                         <option value="BOXN_FAMILY">BOXN_FAMILY</option>
@@ -1475,7 +1489,7 @@
                         <option value="LOCO">LOCO</option>
                         <option value="OTHER_FREIGHT">OTHER_FREIGHT</option>
                     </select>
-                    <select id="filterDir" class="table-filter-select" onchange="renderFilteredTable()">
+                    <select id="filterDir" class="table-filter-select" onchange="resetPageAndFilter()">
                         <option value="all">All Directions</option>
                         <option value="UP">UP</option>
                         <option value="DOWN">DOWN</option>
@@ -1504,14 +1518,28 @@
                     </tr>
                 </tbody>
             </table>
+            <div id="tablePagination" class="table-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:0.82rem;color:var(--text-secondary);flex-wrap:wrap;gap:10px;">
+                <span id="tablePageInfo">Showing 0 of 0</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <button type="button" class="btn" id="tablePrevBtn" onclick="changeTablePage(-1)" style="padding:5px 12px;font-size:0.78rem;" disabled>&larr; Previous</button>
+                    <span id="tablePageNum" style="font-size:0.78rem;color:var(--text-muted);">Page 1 of 1</span>
+                    <button type="button" class="btn" id="tableNextBtn" onclick="changeTablePage(1)" style="padding:5px 12px;font-size:0.78rem;" disabled>Next &rarr;</button>
+                </div>
+            </div>
         </div>
 
         <!-- Alerts Panel Feed -->
         <div class="alerts-panel">
             <div class="alerts-panel-header">
-                <h2>🚨 Alerts &amp; Event Feed</h2>
-                <button class="btn" onclick="fetchAlertsFeed()" style="font-size:0.75rem;padding:4px 10px;">↻ Refresh
-                    Feed</button>
+                <h2 id="alertsFeedTitle">🚨 Alerts &amp; Event Feed</h2>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <label id="novPatternToggleWrap" style="display:none;align-items:center;gap:6px;font-size:0.8rem;color:var(--text-secondary);cursor:pointer;">
+                        <input type="checkbox" id="novIncludePatternToggle" onchange="renderNovemberAlertsFeed()">
+                        Include Pattern Anomalies (936)
+                    </label>
+                    <button class="btn" onclick="fetchAlertsFeed()" style="font-size:0.75rem;padding:4px 10px;">↻ Refresh
+                        Feed</button>
+                </div>
             </div>
             <div class="alerts-list" id="alertsList">
                 <div style="font-size:0.82rem;color:var(--text-muted);padding:10px;">Loading alerts feed...</div>
@@ -1520,8 +1548,11 @@
 
         <!-- Synthetic temperature-ramp stress test (Renamed from Fault Simulation) -->
         <div class="sim-panel">
-            <h2>🔬 Synthetic temperature-ramp stress test</h2>
-            <div class="sim-subtitle">Synthetic temperature rise injected into real HABD sequences; not a
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                <h2 style="margin-bottom:0;">🔬 Synthetic temperature-ramp stress test</h2>
+                <span id="simDatasetBadge" class="research-badge">Runs on: Review-2 June 2026 test passes</span>
+            </div>
+            <div class="sim-subtitle" id="simSubtitle">Synthetic temperature rise injected into real Review-2 (June 2026) test-split HABD sequences; not a
                 bearing-failure model.</div>
             <div class="sim-controls">
                 <label>
@@ -1599,8 +1630,11 @@
         let tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
         let novWeeklyData = [];
         let novPassesCache = {}; // "dev_week" -> Array of passes
+        let novAllPasses = [];
         let sortColumn = 'time';
         let sortAsc = false;
+        let currentPage = 1;
+        const TABLE_PAGE_SIZE = 100;
 
         const API = '';  // same origin
 
@@ -1827,11 +1861,18 @@
             if (currentDataset === 'june') {
                 document.getElementById('novemberPanels').style.display = 'none';
                 document.getElementById('novFilterControls').style.display = 'none';
+                document.getElementById('novPatternToggleWrap').style.display = 'none';
+                document.getElementById('alertsFeedTitle').textContent = '🚨 Alerts & Event Feed';
+                document.getElementById('simDatasetBadge').textContent = 'Runs on: Review-2 June 2026 test passes';
+                document.getElementById('simSubtitle').textContent = 'Synthetic temperature rise injected into real Review-2 (June 2026) test-split HABD sequences; not a bearing-failure model.';
                 preloadJuneStoredPasses();
                 fetchAlertsFeed();
             } else {
                 document.getElementById('novemberPanels').style.display = 'block';
                 document.getElementById('novFilterControls').style.display = 'inline-flex';
+                document.getElementById('novPatternToggleWrap').style.display = 'inline-flex';
+                document.getElementById('simDatasetBadge').textContent = 'Runs on: June 2026 test passes (not November telemetry)';
+                document.getElementById('simSubtitle').textContent = 'Uses real Review-2 (June 2026) test-split HABD sequences with synthetic temperature ramps (does not run on November passes; see Retraining table above for 480-trial stress-test results); not a bearing-failure model.';
                 await loadNovemberMode();
             }
         }
@@ -1840,10 +1881,15 @@
             currentDataset = val;
             stopReplay();
             selectedDayFilter = null;
+            currentPage = 1;
             if (currentDataset === 'june') {
                 document.getElementById('novemberPanels').style.display = 'none';
                 document.getElementById('novFilterControls').style.display = 'none';
+                document.getElementById('novPatternToggleWrap').style.display = 'none';
+                document.getElementById('alertsFeedTitle').textContent = '🚨 Alerts & Event Feed';
                 document.getElementById('tableTitle').textContent = 'Recent Passes (last 30)';
+                document.getElementById('simDatasetBadge').textContent = 'Runs on: Review-2 June 2026 test passes';
+                document.getElementById('simSubtitle').textContent = 'Synthetic temperature rise injected into real Review-2 (June 2026) test-split HABD sequences; not a bearing-failure model.';
                 if (document.getElementById('deviceSelect').value === 'all') {
                     document.getElementById('deviceSelect').value = 'HABD-BGP-1';
                 }
@@ -1852,9 +1898,12 @@
             } else {
                 document.getElementById('novemberPanels').style.display = 'block';
                 document.getElementById('novFilterControls').style.display = 'inline-flex';
+                document.getElementById('novPatternToggleWrap').style.display = 'inline-flex';
                 document.getElementById('tableTitle').textContent = 'November Out-of-Time Passes';
                 document.getElementById('deviceSelect').value = 'all';
                 document.getElementById('novWeekSelect').value = 'all';
+                document.getElementById('simDatasetBadge').textContent = 'Runs on: June 2026 test passes (not November telemetry)';
+                document.getElementById('simSubtitle').textContent = 'Uses real Review-2 (June 2026) test-split HABD sequences with synthetic temperature ramps (does not run on November passes; see Retraining table above for 480-trial stress-test results); not a bearing-failure model.';
                 await loadNovemberMode();
             }
         }
@@ -1993,7 +2042,9 @@
 
                 renderCalibrationHistogram(cal.histogram);
 
-                // 5. Load default pass chunk for selected device & week
+                // 5. Ensure all November passes are cached for Alerts Feed & load selected chunk
+                await ensureAllNovPassesLoaded();
+                renderNovemberAlertsFeed();
                 await loadNovPasses();
             } catch (err) {
                 console.error('Failed to load November mode:', err);
@@ -2097,6 +2148,75 @@
             });
         }
 
+        function mapNovPass(p) {
+            return {
+                time: p.time,
+                device: p.device_id,
+                trainNo: p.train_no || '—',
+                dir: p.direction || '—',
+                speedKmh: p.speed_kmh,
+                coachCount: p.coach_count,
+                axleCount: p.axle_count,
+                maxTemp: p.max_temp,
+                maxRight: p.max_right_temp,
+                maxLeft: p.max_left_temp,
+                maxDiff: p.max_diff_temp,
+                tempResid: p.residual,
+                aeHealth: p.ae_health,
+                aeScore: p.ae_score,
+                aeTier: p.ae_tier,
+                ifHealth: p.if_health,
+                ifScore: p.if_score,
+                ifTier: p.if_tier,
+                tier: p.combined_tier,
+                staticStatus: p.static_exceeded ? 'EXCEEDED' : 'OK',
+                staticThreshold: (p.rake_group === 'BCN_FAMILY' || p.rake_group === 'FREIGHT_OTHER') ? 90 : 80,
+                patternAnomaly: Boolean(p.pattern_anomaly),
+                rakeType: p.rake_group || '—',
+                rawRakeType: p.rake_type || p.rake_group || '—',
+                remarks: p.remarks || '',
+                recommendation: p.combined_tier === 'Alert'
+                    ? "Recommend TxR inspection of this train's axle boxes at the next opportunity (check the hotter side first). This prototype supports, and does not replace, the static HABD alarm rules."
+                    : (p.combined_tier === 'Watch'
+                        ? "Flag for attention. Compare with this device's previous passes and re-check on the next pass."
+                        : (p.pattern_anomaly
+                            ? "Unusual pattern without a temperature rise of 5 degC or more over baseline. Check data quality (sensor or speed reading)."
+                            : "No action. Continue routine monitoring.")),
+            };
+        }
+
+        async function ensureAllNovPassesLoaded() {
+            const allDevs = ['HABD-BGP-1', 'HABD-BGP-2', 'HABD-BHLE-1'];
+            const allWks = [40, 41, 42, 43, 44, 45, 46];
+            const tasks = [];
+            for (const d of allDevs) {
+                for (const wk of allWks) {
+                    const cacheKey = `${d}_${wk}`;
+                    if (!novPassesCache[cacheKey]) {
+                        tasks.push((async () => {
+                            try {
+                                const resp = await origFetch(`demo/nov/passes_${d}_week${wk}.json`);
+                                novPassesCache[cacheKey] = await resp.json();
+                            } catch (err) {
+                                console.warn(`Could not load passes for ${cacheKey}:`, err);
+                                novPassesCache[cacheKey] = [];
+                            }
+                        })());
+                    }
+                }
+            }
+            if (tasks.length > 0) await Promise.all(tasks);
+
+            let combined = [];
+            for (const d of allDevs) {
+                for (const wk of allWks) {
+                    combined = combined.concat(novPassesCache[`${d}_${wk}`] || []);
+                }
+            }
+            combined.sort((a, b) => new Date(a.time) - new Date(b.time));
+            novAllPasses = combined.map(mapNovPass);
+        }
+
         async function loadNovPasses() {
             const dev = document.getElementById('deviceSelect').value;
             const weekVal = document.getElementById('novWeekSelect').value;
@@ -2122,39 +2242,7 @@
 
             allPasses.sort((a, b) => new Date(a.time) - new Date(b.time));
 
-            scoredPasses = allPasses.map(p => ({
-                time: p.time,
-                device: p.device_id,
-                trainNo: p.train_no || '—',
-                dir: p.direction || '—',
-                speedKmh: p.speed_kmh,
-                coachCount: p.coach_count,
-                axleCount: p.axle_count,
-                maxTemp: p.max_temp,
-                maxRight: p.max_right_temp,
-                maxLeft: p.max_left_temp,
-                maxDiff: p.max_diff_temp,
-                tempResid: p.residual,
-                aeHealth: p.ae_health,
-                aeScore: p.ae_score,
-                aeTier: p.ae_tier,
-                ifHealth: p.if_health,
-                ifScore: p.if_score,
-                ifTier: p.if_tier,
-                tier: p.combined_tier,
-                staticStatus: p.static_exceeded ? 'EXCEEDED' : 'OK',
-                staticThreshold: (p.rake_group === 'BCN_FAMILY' || p.rake_group === 'FREIGHT_OTHER') ? 90 : 80,
-                patternAnomaly: Boolean(p.pattern_anomaly),
-                rakeType: p.rake_group || '—',
-                remarks: p.remarks || '',
-                recommendation: p.combined_tier === 'Alert'
-                    ? "Recommend TxR inspection of this train's axle boxes at the next opportunity (check the hotter side first). This prototype supports, and does not replace, the static HABD alarm rules."
-                    : (p.combined_tier === 'Watch'
-                        ? "Flag for attention. Compare with this device's previous passes and re-check on the next pass."
-                        : (p.pattern_anomaly
-                            ? "Unusual pattern without a temperature rise of 5 degC or more over baseline. Check data quality (sensor or speed reading)."
-                            : "No action. Continue routine monitoring.")),
-            }));
+            scoredPasses = allPasses.map(mapNovPass);
 
             tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
             scoredPasses.forEach(p => {
@@ -2162,12 +2250,14 @@
                 if (p.patternAnomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
             });
 
+            currentPage = 1;
             updateChart();
             renderFilteredTable();
         }
 
         function onNovWeekChange() {
             stopReplay();
+            currentPage = 1;
             loadNovPasses();
         }
 
@@ -2185,12 +2275,16 @@
                     else c.classList.remove('active');
                 });
             }
+            currentPage = 1;
+            updateChart();
             renderFilteredTable();
         }
 
         function clearDayFilter() {
             selectedDayFilter = null;
             document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
+            currentPage = 1;
+            updateChart();
             renderFilteredTable();
         }
 
@@ -2241,6 +2335,7 @@
                             fill: true,
                             yAxisID: 'y',
                             tension: 0.2,
+                            order: 2,
                         },
                         {
                             label: 'Min Health Index (Driving)',
@@ -2252,6 +2347,7 @@
                             fill: false,
                             yAxisID: 'y1',
                             tension: 0.2,
+                            order: 3,
                         },
                         {
                             label: 'AE Health Index',
@@ -2263,6 +2359,7 @@
                             fill: false,
                             yAxisID: 'y1',
                             tension: 0.2,
+                            order: 4,
                         },
                         {
                             label: 'IF Health Index',
@@ -2274,6 +2371,7 @@
                             fill: false,
                             yAxisID: 'y1',
                             tension: 0.2,
+                            order: 5,
                         },
                         {
                             label: 'Watch Threshold (HI ≈ 5)',
@@ -2284,6 +2382,7 @@
                             pointRadius: 0,
                             fill: false,
                             yAxisID: 'y1',
+                            order: 1,
                         },
                         {
                             label: 'Alert Threshold (HI ≈ 1)',
@@ -2294,31 +2393,95 @@
                             pointRadius: 0,
                             fill: false,
                             yAxisID: 'y1',
+                            order: 1,
                         },
                         {
                             label: 'Static Limit (°C)',
                             data: [],
                             borderColor: '#ff0055',
-                            borderWidth: 2.2,
-                            borderDash: [8, 4],
+                            borderWidth: 1.2,
+                            borderDash: [6, 4],
                             pointRadius: 0,
                             fill: false,
                             yAxisID: 'y',
+                            order: 1,
+                        },
+                        {
+                            label: 'Static Limit 80°C (Pass/Eng/Unk)',
+                            data: [],
+                            borderColor: 'rgba(251, 146, 60, 0.85)',
+                            borderWidth: 1.1,
+                            borderDash: [4, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            yAxisID: 'y',
+                            hidden: true,
+                            order: 1,
+                        },
+                        {
+                            label: 'Alert Pass',
+                            data: [],
+                            borderColor: '#f87171',
+                            backgroundColor: '#f87171',
+                            pointBackgroundColor: '#f87171',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 1.5,
+                            pointRadius: 6.5,
+                            pointHoverRadius: 8.5,
+                            showLine: false,
+                            fill: false,
+                            yAxisID: 'y',
+                            hidden: true,
+                            order: -2,
+                        },
+                        {
+                            label: 'Watch Pass',
+                            data: [],
+                            borderColor: '#fbbf24',
+                            backgroundColor: '#fbbf24',
+                            pointBackgroundColor: '#fbbf24',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 1.5,
+                            pointRadius: 5.5,
+                            pointHoverRadius: 7.5,
+                            showLine: false,
+                            fill: false,
+                            yAxisID: 'y',
+                            hidden: true,
+                            order: -1,
                         },
                     ],
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
                     plugins: {
                         legend: {
-                            labels: { color: '#8b8fa3', font: { size: 11, family: 'Inter' }, usePointStyle: true, pointStyle: 'line' }
+                            labels: {
+                                color: '#8b8fa3',
+                                font: { size: 11, family: 'Inter' },
+                                usePointStyle: true,
+                                filter: (legendItem, data) => !data.datasets[legendItem.datasetIndex].hidden,
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    const raw = ctx.raw;
+                                    if (raw && typeof raw === 'object' && raw.passMeta) {
+                                        const pm = raw.passMeta;
+                                        return `${ctx.dataset.label}: ${pm.maxTemp.toFixed(1)} °C (${pm.device}, ${formatDateTime(pm.time)}, ${pm.rakeType}, Resid ${pm.tempResid >= 0 ? '+' : ''}${pm.tempResid.toFixed(2)} °C)`;
+                                    }
+                                    if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                                    return `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(2)}`;
+                                }
+                            }
                         },
                     },
                     scales: {
                         x: {
-                            ticks: { color: '#5a5e72', font: { size: 10 }, maxRotation: 35, maxTicksLimit: 12 },
+                            ticks: { color: '#5a5e72', font: { size: 10 }, maxRotation: 35, maxTicksLimit: 14 },
                             grid: { color: 'rgba(45,49,64,0.5)' },
                         },
                         y: {
@@ -2340,20 +2503,185 @@
             });
         }
 
-        function updateChart() {
-            const labels = scoredPasses.map(p => formatDateTime(p.time));
-            mainChart.data.labels = labels;
-            mainChart.data.datasets[0].data = scoredPasses.map(p => p.maxTemp);
-            mainChart.data.datasets[1].data = scoredPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
-            mainChart.data.datasets[2].data = scoredPasses.map(p => p.aeHealth);
-            mainChart.data.datasets[3].data = scoredPasses.map(p => p.ifHealth);
-            mainChart.data.datasets[4].data = scoredPasses.map(() => 5);
-            mainChart.data.datasets[5].data = scoredPasses.map(() => 1);
-            mainChart.data.datasets[6].data = scoredPasses.map(p => p.staticThreshold || 80);
-            mainChart.update('none');
+        function formatDayShort(dateStr) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]} ${months[parseInt(parts[1], 10) - 1]}`;
         }
 
-        // ── Table Filtering & Sorting ───────────────────────────────────────────────
+        function updateChart() {
+            const titleEl = document.getElementById('mainChartTitle');
+            const subEl = document.getElementById('mainChartSubtitle');
+            const weekVal = document.getElementById('novWeekSelect') ? document.getElementById('novWeekSelect').value : 'all';
+
+            if (currentDataset === 'june') {
+                if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time';
+                if (subEl) subEl.textContent = '';
+
+                mainChart.data.labels = scoredPasses.map(p => formatDateTime(p.time));
+                mainChart.data.datasets[0].label = 'Max Temp (°C)';
+                mainChart.data.datasets[0].data = scoredPasses.map(p => p.maxTemp);
+                mainChart.data.datasets[0].pointRadius = 3;
+                mainChart.data.datasets[0].borderWidth = 2;
+                mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
+                mainChart.data.datasets[1].data = scoredPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
+                mainChart.data.datasets[1].pointRadius = 3;
+                mainChart.data.datasets[1].borderWidth = 2.2;
+                mainChart.data.datasets[2].label = 'AE Health Index';
+                mainChart.data.datasets[2].data = scoredPasses.map(p => p.aeHealth);
+                mainChart.data.datasets[2].pointRadius = 2;
+                mainChart.data.datasets[2].borderWidth = 1.6;
+                mainChart.data.datasets[3].label = 'IF Health Index';
+                mainChart.data.datasets[3].data = scoredPasses.map(p => p.ifHealth);
+                mainChart.data.datasets[3].pointRadius = 2;
+                mainChart.data.datasets[3].borderWidth = 1.6;
+                mainChart.data.datasets[4].data = scoredPasses.map(() => 5);
+                mainChart.data.datasets[5].data = scoredPasses.map(() => 1);
+                mainChart.data.datasets[6].label = 'Static Limit (°C)';
+                mainChart.data.datasets[6].data = scoredPasses.map(p => p.staticThreshold || 80);
+                mainChart.data.datasets[6].borderWidth = 1.5;
+                mainChart.data.datasets[7].hidden = true;
+                mainChart.data.datasets[7].data = [];
+                mainChart.data.datasets[8].hidden = true;
+                mainChart.data.datasets[8].data = [];
+                mainChart.data.datasets[9].hidden = true;
+                mainChart.data.datasets[9].data = [];
+                mainChart.update('none');
+                return;
+            }
+
+            // November mode: All Weeks -> Daily aggregation; Single Week or Single Day (or Replay) -> Per-Pass
+            const isDailyView = (weekVal === 'all' && !selectedDayFilter && !replayRunning);
+
+            if (isDailyView) {
+                if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time (All Weeks: Daily Max Temp & Daily Min HI)';
+                if (subEl) subEl.textContent = 'Daily aggregates across 44 days; select a specific week or click a day above to inspect per-pass data. Alert and Watch passes are marked as points.';
+
+                const dayMap = new Map();
+                scoredPasses.forEach(p => {
+                    const dayKey = p.time.slice(0, 10);
+                    const minHi = Math.min(p.aeHealth, p.ifHealth);
+                    if (!dayMap.has(dayKey)) {
+                        dayMap.set(dayKey, {
+                            date: dayKey,
+                            label: formatDayShort(dayKey),
+                            maxTemp: p.maxTemp,
+                            minHI: minHi,
+                            minAE: p.aeHealth,
+                            minIF: p.ifHealth,
+                        });
+                    } else {
+                        const d = dayMap.get(dayKey);
+                        if (p.maxTemp > d.maxTemp) d.maxTemp = p.maxTemp;
+                        if (minHi < d.minHI) d.minHI = minHi;
+                        if (p.aeHealth < d.minAE) d.minAE = p.aeHealth;
+                        if (p.ifHealth < d.minIF) d.minIF = p.ifHealth;
+                    }
+                });
+
+                const dailyEntries = Array.from(dayMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+                const labels = dailyEntries.map(d => d.label);
+                const alertPoints = [];
+                const watchPoints = [];
+                scoredPasses.forEach(p => {
+                    const lbl = formatDayShort(p.time.slice(0, 10));
+                    if (p.tier === 'Alert') alertPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
+                    else if (p.tier === 'Watch') watchPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
+                });
+
+                mainChart.data.labels = labels;
+                mainChart.data.datasets[0].label = 'Daily Max Temp (°C)';
+                mainChart.data.datasets[0].data = dailyEntries.map(d => d.maxTemp);
+                mainChart.data.datasets[0].pointRadius = 2.5;
+                mainChart.data.datasets[0].borderWidth = 2;
+                mainChart.data.datasets[1].label = 'Daily Min Health Index';
+                mainChart.data.datasets[1].data = dailyEntries.map(d => d.minHI);
+                mainChart.data.datasets[1].pointRadius = 2.5;
+                mainChart.data.datasets[1].borderWidth = 2.2;
+                mainChart.data.datasets[2].label = 'Daily Min AE HI';
+                mainChart.data.datasets[2].data = dailyEntries.map(d => d.minAE);
+                mainChart.data.datasets[2].pointRadius = 0;
+                mainChart.data.datasets[2].borderWidth = 1.6;
+                mainChart.data.datasets[3].label = 'Daily Min IF HI';
+                mainChart.data.datasets[3].data = dailyEntries.map(d => d.minIF);
+                mainChart.data.datasets[3].pointRadius = 0;
+                mainChart.data.datasets[3].borderWidth = 1.6;
+                mainChart.data.datasets[4].data = dailyEntries.map(() => 5);
+                mainChart.data.datasets[5].data = dailyEntries.map(() => 1);
+                mainChart.data.datasets[6].label = 'Static Limit 90°C (Freight)';
+                mainChart.data.datasets[6].data = dailyEntries.map(() => 90);
+                mainChart.data.datasets[6].borderWidth = 1.2;
+                mainChart.data.datasets[7].hidden = false;
+                mainChart.data.datasets[7].data = dailyEntries.map(() => 80);
+                mainChart.data.datasets[8].hidden = false;
+                mainChart.data.datasets[8].data = alertPoints;
+                mainChart.data.datasets[9].hidden = false;
+                mainChart.data.datasets[9].data = watchPoints;
+                mainChart.update('none');
+            } else {
+                const visiblePasses = selectedDayFilter
+                    ? scoredPasses.filter(p => p.time.startsWith(selectedDayFilter))
+                    : scoredPasses;
+                const scopeLabel = replayRunning
+                    ? 'Replay'
+                    : (selectedDayFilter ? `Day ${selectedDayFilter}` : `Week ${weekVal}`);
+                if (titleEl) titleEl.textContent = `Temperature & Health Index Over Time (${scopeLabel} — Per-Pass)`;
+                if (subEl) subEl.textContent = `${visiblePasses.length} passes plotted individually; Alert and Watch passes are marked as points.`;
+
+                const labels = visiblePasses.map(p => formatDateTime(p.time));
+                const alertPoints = [];
+                const watchPoints = [];
+                visiblePasses.forEach(p => {
+                    const lbl = formatDateTime(p.time);
+                    if (p.tier === 'Alert') alertPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
+                    else if (p.tier === 'Watch') watchPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
+                });
+
+                const dense = visiblePasses.length > 200;
+                mainChart.data.labels = labels;
+                mainChart.data.datasets[0].label = 'Max Temp (°C)';
+                mainChart.data.datasets[0].data = visiblePasses.map(p => p.maxTemp);
+                mainChart.data.datasets[0].pointRadius = dense ? 0 : 2.5;
+                mainChart.data.datasets[0].borderWidth = dense ? 1.5 : 2;
+                mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
+                mainChart.data.datasets[1].data = visiblePasses.map(p => Math.min(p.aeHealth, p.ifHealth));
+                mainChart.data.datasets[1].pointRadius = dense ? 0 : 2.2;
+                mainChart.data.datasets[1].borderWidth = dense ? 1.1 : 2;
+                mainChart.data.datasets[2].label = 'AE Health Index';
+                mainChart.data.datasets[2].data = visiblePasses.map(p => p.aeHealth);
+                mainChart.data.datasets[2].pointRadius = 0;
+                mainChart.data.datasets[2].borderWidth = dense ? 0.9 : 1.4;
+                mainChart.data.datasets[3].label = 'IF Health Index';
+                mainChart.data.datasets[3].data = visiblePasses.map(p => p.ifHealth);
+                mainChart.data.datasets[3].pointRadius = 0;
+                mainChart.data.datasets[3].borderWidth = dense ? 0.9 : 1.4;
+                mainChart.data.datasets[4].data = visiblePasses.map(() => 5);
+                mainChart.data.datasets[5].data = visiblePasses.map(() => 1);
+                mainChart.data.datasets[6].label = 'Static Limit 90°C (Freight)';
+                mainChart.data.datasets[6].data = visiblePasses.map(() => 90);
+                mainChart.data.datasets[6].borderWidth = 1.2;
+                mainChart.data.datasets[7].hidden = false;
+                mainChart.data.datasets[7].data = visiblePasses.map(() => 80);
+                mainChart.data.datasets[8].hidden = false;
+                mainChart.data.datasets[8].data = alertPoints;
+                mainChart.data.datasets[9].hidden = false;
+                mainChart.data.datasets[9].data = watchPoints;
+                mainChart.update('none');
+            }
+        }
+
+        // ── Table Filtering, Sorting & Pagination ──────────────────────────────────
+        function resetPageAndFilter() {
+            currentPage = 1;
+            renderFilteredTable();
+        }
+
+        function changeTablePage(delta) {
+            currentPage += delta;
+            renderFilteredTable();
+        }
+
         function renderFilteredTable() {
             updateFilterChips();
             const filterTier = document.getElementById('filterTier').value;
@@ -2393,17 +2721,38 @@
                 sortColumn = col;
                 sortAsc = true;
             }
+            currentPage = 1;
             renderFilteredTable();
         }
 
         function renderCustomPassesTable(passesList) {
             const tbody = document.getElementById('passesBody');
+            const pageInfoEl = document.getElementById('tablePageInfo');
+            const pageNumEl = document.getElementById('tablePageNum');
+            const prevBtn = document.getElementById('tablePrevBtn');
+            const nextBtn = document.getElementById('tableNextBtn');
+
             if (!passesList || passesList.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No passes matched the selected filters.</td></tr>`;
+                if (pageInfoEl) pageInfoEl.textContent = 'Showing 0 of 0';
+                if (pageNumEl) pageNumEl.textContent = 'Page 1 of 1';
+                if (prevBtn) prevBtn.disabled = true;
+                if (nextBtn) nextBtn.disabled = true;
                 return;
             }
 
-            const displayList = currentDataset === 'june' ? passesList.slice(-30).reverse() : passesList.slice(0, 100);
+            const ordered = currentDataset === 'june' ? passesList.slice().reverse() : passesList;
+            const totalRows = ordered.length;
+            const totalPages = Math.max(1, Math.ceil(totalRows / TABLE_PAGE_SIZE));
+            currentPage = Math.min(Math.max(1, currentPage), totalPages);
+            const startIdx = (currentPage - 1) * TABLE_PAGE_SIZE;
+            const endIdx = Math.min(startIdx + TABLE_PAGE_SIZE, totalRows);
+            const displayList = ordered.slice(startIdx, endIdx);
+
+            if (pageInfoEl) pageInfoEl.textContent = `Showing ${startIdx + 1}-${endIdx} of ${totalRows}`;
+            if (pageNumEl) pageNumEl.textContent = `Page ${currentPage} of ${totalPages}`;
+            if (prevBtn) prevBtn.disabled = currentPage <= 1;
+            if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
 
             tbody.innerHTML = displayList.map((p, idx) => {
                 const tierClass = p.tier === 'Alert' ? 'tier-alert' : p.tier === 'Watch' ? 'tier-watch' : 'tier-normal';
@@ -2523,7 +2872,61 @@
         }
 
         // ── Alerts Feed ─────────────────────────────────────────────────────────────
+        function renderNovemberAlertsFeed() {
+            const container = document.getElementById('alertsList');
+            const titleEl = document.getElementById('alertsFeedTitle');
+            const toggleEl = document.getElementById('novIncludePatternToggle');
+            const includePattern = Boolean(toggleEl && toggleEl.checked);
+
+            if (titleEl) {
+                titleEl.textContent = includePattern
+                    ? '🚨 Alerts & Event Feed — November (5 Alert, 10 Watch, 936 Pattern)'
+                    : '🚨 Alerts & Event Feed — November (5 Alert, 10 Watch)';
+            }
+
+            const flagged = novAllPasses
+                .filter(p => p.tier === 'Alert' || p.tier === 'Watch' || (includePattern && p.patternAnomaly))
+                .slice()
+                .sort((a, b) => new Date(b.time) - new Date(a.time));
+
+            if (flagged.length === 0) {
+                container.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:14px;text-align:center;">No flagged November events found.</div>`;
+                return;
+            }
+
+            container.innerHTML = flagged.map(p => {
+                const isAlert = p.tier === 'Alert';
+                const isWatch = p.tier === 'Watch';
+                const borderClass = isAlert ? 'alert-border-alert' : isWatch ? 'alert-border-watch' : 'alert-border-pattern';
+                const badgeClass = isAlert ? 'alert' : isWatch ? 'watch' : 'pattern';
+                const badgeText = (isAlert || isWatch) ? p.tier : 'Pattern Anomaly';
+                const trainPart = (p.trainNo && p.trainNo !== '—') ? ` • Train ${p.trainNo}` : '';
+                const reasonText = (isAlert || isWatch)
+                    ? `Combined tier ${p.tier}: Max Temp ${p.maxTemp.toFixed(1)} °C, residual ${p.tempResid >= 0 ? '+' : ''}${p.tempResid.toFixed(2)} °C (>= 5.0 °C gate); AE ${p.aeTier} (HI ${p.aeHealth.toFixed(1)}), IF ${p.ifTier} (HI ${p.ifHealth.toFixed(1)}).`
+                    : `Pattern anomaly: Elevated score (AE HI ${p.aeHealth.toFixed(1)}, IF HI ${p.ifHealth.toFixed(1)}), residual ${p.tempResid >= 0 ? '+' : ''}${p.tempResid.toFixed(2)} °C (< 5.0 °C gate; not escalated).`;
+                const passJson = encodeURIComponent(JSON.stringify(p));
+
+                return `
+            <div class="alert-card ${borderClass}" style="cursor:pointer;" onclick="openDetailModal('${passJson}')">
+                <div class="alert-top">
+                    <div>
+                        <span class="alert-badge ${badgeClass}">${badgeText}</span>
+                        <strong style="margin-left:8px;font-size:0.83rem;">${p.device} &bull; ${p.rakeType} (${p.rawRakeType})${trainPart}</strong>
+                    </div>
+                    <span style="color:var(--text-muted);">${formatDateTime(p.time)}</span>
+                </div>
+                <div class="alert-reason">${reasonText}</div>
+                <div class="alert-rec">💡 <strong>Action:</strong> ${p.recommendation}</div>
+            </div>`;
+            }).join('');
+        }
+
         async function fetchAlertsFeed() {
+            if (currentDataset === 'november') {
+                await ensureAllNovPassesLoaded();
+                renderNovemberAlertsFeed();
+                return;
+            }
             const container = document.getElementById('alertsList');
             try {
                 const resp = await fetch(API + '/alerts?limit=50');
@@ -2836,9 +3239,9 @@
                     ? Number(data.min_if_health).toFixed(1)
                     : Math.min(...passes.map(p => p.if_health ?? 100)).toFixed(1);
 
-                const exactSummary = `${aeText} Static rule: ${staticText}. Minimum Health Index reached: ${minHI} (AE: ${minAE}, IF: ${minIF}). Single simulated scenario; see the 480-trial validation for aggregate results.`;
+                const exactSummary = `Dataset: Review-2 June 2026 test passes (${passes[0]?.time || ''} to ${passes[passes.length - 1]?.time || ''}). ${aeText} Static rule: ${staticText}. Minimum Health Index reached: ${minHI} (AE: ${minAE}, IF: ${minIF}). Single simulated scenario; see the 480-trial validation for aggregate results.`;
 
-                summaryDiv.innerHTML = `<strong>Stress Test Result:</strong><br>${exactSummary}`;
+                summaryDiv.innerHTML = `<strong>Stress Test Result (June 2026 sequences):</strong><br>${exactSummary}`;
                 resultsDiv.classList.add('visible');
             } catch (err) {
                 summaryDiv.textContent = 'Error: ' + err.message;

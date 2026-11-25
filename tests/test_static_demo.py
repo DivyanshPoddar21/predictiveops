@@ -394,3 +394,38 @@ def test_exported_files_match_script_regeneration(tmp_path):
         assert disk_text == regen_text, f"public/demo/nov/{fname} differs from export_november_demo.py output!"
 
 
+def test_ui_round5_structure_in_html():
+    """Round 5: Verify HTML contains alerts feed logic, daily/per-pass chart logic, pagination, stress-test label, table format, and short dropdown."""
+    html_text = (PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
+
+    # 1. Alerts feed in November mode + pattern toggle
+    assert "renderNovemberAlertsFeed" in html_text
+    assert "novIncludePatternToggle" in html_text
+
+    # 2. Daily vs per-pass chart & thin static limit lines & Alert/Watch points
+    assert "Daily Max Temp" in html_text
+    assert "Alert Pass" in html_text and "Watch Pass" in html_text
+    assert "Static Limit 90°C (Freight)" in html_text
+
+    # 3. Synthetic stress test dataset label
+    assert "simDatasetBadge" in html_text
+    assert "Runs on: Review-2 June 2026 test passes" in html_text
+    assert "not November telemetry" in html_text
+
+    # 4. Pagination at 100 rows
+    assert "TABLE_PAGE_SIZE = 100" in html_text
+    assert "tablePrevBtn" in html_text and "tableNextBtn" in html_text
+    assert "Showing ${startIdx + 1}-${endIdx} of ${totalRows}" in html_text
+
+    # 5. Retraining table 1-dp formatting & CSS wrapping
+    for cell_str in ["73.5% [69.4, 77.3]", "76.9% [72.9, 80.4]", "73.3% [69.2, 77.1]", "66.5% [62.1, 70.5]", "37.9% [33.7, 42.3]", "75.8% [71.8, 79.4]"]:
+        assert cell_str in html_text, f"Missing formatted metric: {cell_str}"
+    assert "white-space: normal;" in html_text
+
+    # 6. Short dropdown & no stray flex gap around Train T-024 span
+    assert "Review-2 (May–Jun 2026, 583 passes)" in html_text
+    assert "November (Oct–Nov 2026, 4,412 passes)" in html_text
+    assert '<span>Inspected Event: 2026-11-08 13:17:56 HABD-BGP-1 (Train <span id="ievTrain">T-024</span>)</span>' in html_text
+
+
+
