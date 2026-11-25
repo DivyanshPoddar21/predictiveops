@@ -1,0 +1,171 @@
+{
+  "mode": "retrain",
+  "dataset": {
+    "total_passes": 4995,
+    "train_passes": 3996,
+    "test_passes": 999,
+    "clean_train_passes": 3811,
+    "cutoff_timestamp": "2026-11-04 04:26:48"
+  },
+  "clean_test_false_alarms": {
+    "autoencoder_gated_watch": {
+      "count": 4,
+      "total": 999,
+      "rate": 0.004,
+      "percentage": 0.4,
+      "wilson_95_ci_percent": [
+        0.16,
+        1.02
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "autoencoder_gated_alert": {
+      "count": 1,
+      "total": 999,
+      "rate": 0.001,
+      "percentage": 0.1,
+      "wilson_95_ci_percent": [
+        0.02,
+        0.56
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "isolation_forest_gated_watch": {
+      "count": 10,
+      "total": 999,
+      "rate": 0.01,
+      "percentage": 1.0,
+      "wilson_95_ci_percent": [
+        0.54,
+        1.83
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "isolation_forest_gated_alert": {
+      "count": 3,
+      "total": 999,
+      "rate": 0.003,
+      "percentage": 0.3,
+      "wilson_95_ci_percent": [
+        0.1,
+        0.88
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    }
+  },
+  "counterfactual_sweep_detection": {
+    "n_trials": 480,
+    "autoencoder_gated_alert_detection": {
+      "count": 319,
+      "total": 480,
+      "rate": 0.6646,
+      "percentage": 66.46,
+      "wilson_95_ci_percent": [
+        62.12,
+        70.54
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "isolation_forest_gated_alert_detection": {
+      "count": 364,
+      "total": 480,
+      "rate": 0.7583,
+      "percentage": 75.83,
+      "wilson_95_ci_percent": [
+        71.81,
+        79.45
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "static_rule_detection": {
+      "count": 38,
+      "total": 480,
+      "rate": 0.0792,
+      "percentage": 7.92,
+      "wilson_95_ci_percent": [
+        5.82,
+        10.68
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "median_injected_rise_at_first_alert_degC": {
+      "autoencoder": 20.0,
+      "isolation_forest": 15.79,
+      "static_rule": 38.62
+    },
+    "by_ramp_magnitude": {
+      "10": {
+        "n_trials": 120,
+        "autoencoder": {
+          "detected_trials": 10,
+          "detection_rate": 0.0833,
+          "median_rise_degC": 9.39
+        },
+        "isolation_forest": {
+          "detected_trials": 27,
+          "detection_rate": 0.225,
+          "median_rise_degC": 7.37
+        },
+        "static_rule": {
+          "detected_trials": 0,
+          "detection_rate": 0.0,
+          "median_rise_degC": null
+        }
+      },
+      "20": {
+        "n_trials": 120,
+        "autoencoder": {
+          "detected_trials": 69,
+          "detection_rate": 0.575,
+          "median_rise_degC": 17.78
+        },
+        "isolation_forest": {
+          "detected_trials": 97,
+          "detection_rate": 0.8083,
+          "median_rise_degC": 14.48
+        },
+        "static_rule": {
+          "detected_trials": 0,
+          "detection_rate": 0.0,
+          "median_rise_degC": null
+        }
+      },
+      "30": {
+        "n_trials": 120,
+        "autoencoder": {
+          "detected_trials": 120,
+          "detection_rate": 1.0,
+          "median_rise_degC": 20.26
+        },
+        "isolation_forest": {
+          "detected_trials": 120,
+          "detection_rate": 1.0,
+          "median_rise_degC": 16.67
+        },
+        "static_rule": {
+          "detected_trials": 1,
+          "detection_rate": 0.0083,
+          "median_rise_degC": 30.0
+        }
+      },
+      "40": {
+        "n_trials": 120,
+        "autoencoder": {
+          "detected_trials": 120,
+          "detection_rate": 1.0,
+          "median_rise_degC": 21.05
+        },
+        "isolation_forest": {
+          "detected_trials": 120,
+          "detection_rate": 1.0,
+          "median_rise_degC": 18.44
+        },
+        "static_rule": {
+          "detected_trials": 37,
+          "detection_rate": 0.3083,
+          "median_rise_degC": 38.62
+        }
+      }
+    }
+  }
+}

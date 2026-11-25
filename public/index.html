@@ -1,131 +1,178 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PredictiveOps – TxR Dashboard</title>
-    <meta name="description" content="PredictiveOps Hot Bearing Detection Dashboard – Research Prototype for Railway Axle Temperature Monitoring">
+    <title>PredictiveOps – Wayside Anomaly Detection Dashboard</title>
+    <meta name="description"
+        content="PredictiveOps Wayside Anomaly Detection Dashboard – supports the static HABD alarm; does not replace it. Research Prototype for early anomaly detection.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
         :root {
             --bg-primary: #0f1117;
-            --bg-secondary: #1a1d27;
-            --bg-card: #21242f;
-            --bg-card-hover: #282c3a;
+            --bg-secondary: #181b26;
+            --bg-card: #1e2230;
+            --bg-card-hover: #262b3d;
             --border: #2d3140;
-            --text-primary: #e4e6ed;
+            --border-subtle: #232736;
+            --text-primary: #f0f2f8;
             --text-secondary: #8b8fa3;
             --text-muted: #5a5e72;
             --accent-blue: #4c8bff;
-            --accent-blue-dim: rgba(76,139,255,0.15);
             --accent-green: #34d399;
-            --accent-green-dim: rgba(52,211,153,0.15);
             --accent-amber: #fbbf24;
-            --accent-amber-dim: rgba(251,191,36,0.15);
             --accent-red: #f87171;
-            --accent-red-dim: rgba(248,113,113,0.15);
-            --accent-magenta: #ff0055;
             --accent-purple: #a78bfa;
-            --gradient-1: linear-gradient(135deg, #4c8bff 0%, #a78bfa 100%);
-            --shadow: 0 4px 24px rgba(0,0,0,0.3);
-            --radius: 12px;
-            --radius-sm: 8px;
+            --accent-cyan: #38bdf8;
+            --accent-red-dim: rgba(248, 113, 113, 0.15);
+            --accent-amber-dim: rgba(251, 191, 36, 0.15);
+            --accent-green-dim: rgba(52, 211, 153, 0.15);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+            --gradient-1: linear-gradient(135deg, #4c8bff, #a78bfa);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', -apple-system, system-ui, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background: var(--bg-primary);
             color: var(--text-primary);
-            line-height: 1.6;
+            line-height: 1.5;
             min-height: 100vh;
         }
 
-        /* ── Banners ─────────────────────────────────────────────── */
         .banner {
-            background: linear-gradient(90deg, rgba(251,191,36,0.12) 0%, rgba(248,113,113,0.10) 100%);
-            border-bottom: 1px solid rgba(251,191,36,0.25);
-            padding: 10px 24px;
-            text-align: center;
-            font-size: 0.82rem;
-            color: var(--accent-amber);
+            background: rgba(248, 113, 113, 0.1);
+            border-bottom: 1px solid rgba(248, 113, 113, 0.3);
+            color: var(--accent-red);
+            font-size: 0.8rem;
             font-weight: 500;
-            letter-spacing: 0.01em;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            backdrop-filter: blur(12px);
+            text-align: center;
+            padding: 8px 16px;
         }
 
         .demo-banner {
-            background: linear-gradient(90deg, rgba(76,139,255,0.18) 0%, rgba(167,139,250,0.18) 100%);
-            border-bottom: 1px solid rgba(76,139,255,0.35);
-            color: #93c5fd;
-            padding: 8px 24px;
+            background: rgba(76, 139, 255, 0.12);
+            border-bottom: 1px solid rgba(76, 139, 255, 0.3);
+            color: var(--accent-blue);
+            font-size: 0.8rem;
+            font-weight: 500;
             text-align: center;
-            font-size: 0.83rem;
-            font-weight: 600;
-            letter-spacing: 0.01em;
-            position: sticky;
-            top: 37px;
-            z-index: 98;
-            backdrop-filter: blur(12px);
+            padding: 8px 16px;
         }
 
         .api-unreachable-banner {
-            background: linear-gradient(90deg, #dc2626 0%, #991b1b 100%);
-            color: #ffffff;
-            padding: 12px 24px;
-            text-align: center;
-            font-size: 0.86rem;
-            font-weight: 600;
-            border-bottom: 2px solid #ef4444;
             display: none;
-            position: sticky;
-            top: 37px;
-            z-index: 99;
+            background: rgba(251, 191, 36, 0.12);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+            color: var(--accent-amber);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-align: center;
+            padding: 8px 16px;
         }
 
         /* ── Header ─────────────────────────────────────────────── */
         .header {
-            padding: 24px 32px 16px;
+            padding: 20px 32px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 16px;
         }
-        .header h1 {
-            font-size: 1.5rem;
+
+        .header-title-wrap h1 {
+            font-size: 1.45rem;
             font-weight: 700;
             background: var(--gradient-1);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
         }
+
+        .header-subtitle {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
         .header-actions {
             display: flex;
-            gap: 12px;
+            gap: 16px;
             align-items: center;
+            flex-wrap: wrap;
         }
+
+        .dataset-switch-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+        }
+
+        .dataset-switch-wrap label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .dataset-select {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-size: 0.84rem;
+            font-family: inherit;
+            cursor: pointer;
+            outline: none;
+            max-width: 480px;
+        }
+
         .status-dot {
-            width: 8px; height: 8px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             background: var(--accent-green);
             animation: pulse 2s infinite;
         }
+
         @keyframes pulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.5); }
-            50% { box-shadow: 0 0 0 6px rgba(52,211,153,0); }
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+            }
         }
 
         /* ── Layout ─────────────────────────────────────────────── */
-        .container { padding: 20px 32px 40px; max-width: 1440px; margin: 0 auto; }
+        .container {
+            padding: 20px 32px 40px;
+            max-width: 1440px;
+            margin: 0 auto;
+        }
 
-        /* ── About Section ───────────────────────────────────────── */
-        .about-card {
+        /* ── Info Cards ─────────────────────────────────────────── */
+        .info-card {
             background: var(--bg-card);
             border: 1px solid var(--border);
             border-left: 4px solid var(--accent-blue);
@@ -133,7 +180,8 @@
             padding: 16px 20px;
             margin-bottom: 20px;
         }
-        .about-card h3 {
+
+        .info-card h3 {
             font-size: 0.95rem;
             font-weight: 600;
             color: var(--text-primary);
@@ -142,7 +190,8 @@
             align-items: center;
             gap: 8px;
         }
-        .about-card p {
+
+        .info-card p {
             font-size: 0.83rem;
             color: var(--text-secondary);
             line-height: 1.55;
@@ -150,76 +199,501 @@
 
         .controls-bar {
             display: flex;
-            gap: 16px;
+            gap: 14px;
             align-items: center;
             margin-bottom: 20px;
             flex-wrap: wrap;
         }
+
+        .select-input,
         .device-select {
             background: var(--bg-card);
             color: var(--text-primary);
             border: 1px solid var(--border);
             border-radius: var(--radius-sm);
-            padding: 8px 16px;
-            font-size: 0.9rem;
+            padding: 8px 14px;
+            font-size: 0.86rem;
             font-family: inherit;
         }
+
         .btn {
             background: var(--bg-card);
             color: var(--text-primary);
             border: 1px solid var(--border);
             border-radius: var(--radius-sm);
-            padding: 8px 20px;
+            padding: 8px 18px;
             font-size: 0.85rem;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.2s;
             font-family: inherit;
         }
-        .btn:hover { background: var(--bg-card-hover); border-color: var(--accent-blue); }
+
+        .btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-blue);
+        }
+
         .btn-primary {
             background: var(--accent-blue);
             color: #fff;
             border-color: var(--accent-blue);
         }
-        .btn-primary:hover { background: #3b7ae8; }
-        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-primary:hover {
+            background: #3b7ae8;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
 
         /* ── Summary Cards ───────────────────────────────────────── */
         .cards-row {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 16px;
             margin-bottom: 24px;
         }
+
         .card {
             background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: var(--radius);
-            padding: 20px;
+            padding: 18px 20px;
             transition: transform 0.2s, box-shadow 0.2s;
         }
-        .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
         .card-label {
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             color: var(--text-secondary);
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
+
         .card-value {
-            font-size: 2rem;
+            font-size: 1.85rem;
             font-weight: 700;
             line-height: 1.1;
         }
-        .card-value.blue { color: var(--accent-blue); }
-        .card-value.green { color: var(--accent-green); }
-        .card-value.amber { color: var(--accent-amber); }
-        .card-value.red { color: var(--accent-red); }
+
+        .card-value.blue {
+            color: var(--accent-blue);
+        }
+
+        .card-value.green {
+            color: var(--accent-green);
+        }
+
+        .card-value.amber {
+            color: var(--accent-amber);
+        }
+
+        .card-value.red {
+            color: var(--accent-red);
+        }
+
+        .card-value.purple {
+            color: var(--accent-purple);
+        }
+
         .card-sub {
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             color: var(--text-muted);
             margin-top: 4px;
+        }
+
+        /* ── Inspected Event Card ────────────────────────────────── */
+        .event-card {
+            background: var(--bg-card);
+            border: 1px solid var(--accent-red);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 18px rgba(248, 113, 113, 0.08);
+        }
+
+        .event-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .event-card-header h2 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--accent-red);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .event-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .event-field {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+        }
+
+        .event-field-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 3px;
+        }
+
+        .event-field-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .event-remark-box {
+            background: rgba(251, 191, 36, 0.08);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-left: 4px solid var(--accent-amber);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            margin-top: 12px;
+        }
+
+        .event-remark-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent-amber);
+            margin-bottom: 4px;
+        }
+
+        .event-remark-text {
+            font-size: 0.84rem;
+            color: var(--text-primary);
+            font-style: italic;
+        }
+
+        .event-caveat {
+            font-size: 0.77rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        /* ── Daily Strip ─────────────────────────────────────────── */
+        .daily-strip-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 24px;
+        }
+
+        .daily-strip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .daily-strip-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .daily-strip-scroll {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .daily-strip-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .daily-strip-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .day-cell {
+            flex: 0 0 102px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .day-cell:hover,
+        .day-cell.active {
+            border-color: var(--accent-blue);
+            background: var(--bg-card-hover);
+        }
+
+        .day-cell.tier-alert {
+            border-color: rgba(239, 68, 68, 0.7);
+            background: rgba(239, 68, 68, 0.12);
+        }
+
+        .day-cell.tier-watch {
+            border-color: rgba(245, 158, 11, 0.7);
+            background: rgba(245, 158, 11, 0.12);
+        }
+
+        .day-cell.tier-normal {
+            border-color: var(--border);
+        }
+
+        .day-date {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .day-tier-pill {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-bottom: 2px;
+        }
+
+        .day-tier-pill.pill-alert {
+            color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .day-tier-pill.pill-watch {
+            color: var(--accent-amber);
+            background: rgba(245, 158, 11, 0.2);
+        }
+
+        .day-tier-pill.pill-normal {
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .day-meta-text {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .day-meta-label {
+            color: #8b8fa3;
+        }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 12px;
+        }
+
+        .filter-chip button {
+            background: transparent;
+            border: none;
+            color: #93c5fd;
+            cursor: pointer;
+            font-size: 0.8rem;
+            padding: 0 0 0 2px;
+            line-height: 1;
+        }
+
+        .filter-chip button:hover {
+            color: #ffffff;
+        }
+
+        /* ── Data Quality & Calibration Grid ─────────────────────── */
+        .dual-panel-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 1024px) {
+            .dual-panel-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
+        }
+
+        .panel-box h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .audit-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .audit-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.83rem;
+        }
+
+        .audit-label {
+            color: var(--text-secondary);
+        }
+
+        .audit-val {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* ── Retrain Experiment Panel ────────────────────────────── */
+        .retrain-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .retrain-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .retrain-header h2 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .research-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(167, 139, 250, 0.18);
+            color: var(--accent-purple);
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid rgba(167, 139, 250, 0.3);
+        }
+
+        .retrain-conclusion {
+            background: var(--bg-secondary);
+            border-left: 4px solid var(--accent-purple);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            font-size: 0.84rem;
+            color: var(--text-primary);
+            margin-bottom: 18px;
+        }
+
+        .comparison-table-wrap {
+            overflow-x: auto;
+            margin-bottom: 16px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            text-align: left;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .comparison-table th {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.74rem;
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Calibration Panel ───────────────────────────────────── */
+        .cal-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .cal-stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .cal-stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .cal-stat-val {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
         }
 
         /* ── Chart Section ───────────────────────────────────────── */
@@ -230,11 +704,13 @@
             padding: 24px;
             margin-bottom: 24px;
         }
+
         .chart-container h2 {
             font-size: 1rem;
             font-weight: 600;
             margin-bottom: 16px;
         }
+
         .chart-canvas-wrap {
             height: 380px;
             position: relative;
@@ -249,105 +725,148 @@
             margin-bottom: 24px;
             overflow-x: auto;
         }
-        .table-container h2 {
-            font-size: 1rem;
-            font-weight: 600;
+
+        .table-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
         }
+
+        .table-filters {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .table-filter-select {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-family: inherit;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.85rem;
-        }
-        th {
+            font-size: 0.82rem;
             text-align: left;
-            padding: 10px 12px;
-            color: var(--text-secondary);
-            font-weight: 600;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
         }
+
+        th,
         td {
-            padding: 9px 12px;
+            padding: 10px 12px;
             border-bottom: 1px solid var(--border);
             white-space: nowrap;
         }
-        tr:hover td { background: rgba(76,139,255,0.04); }
 
-        .tier-normal { color: var(--accent-green); font-weight: 600; }
-        .tier-watch { color: var(--accent-amber); font-weight: 600; }
-        .tier-alert { color: var(--accent-red); font-weight: 600; }
-
-        .flag-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 2px 7px;
-            border-radius: 4px;
+        th {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
             font-size: 0.72rem;
-            font-weight: 500;
-            margin-right: 4px;
-            cursor: help;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            user-select: none;
         }
-        .flag-pattern-anomaly {
-            background: rgba(167,139,250,0.18);
-            color: var(--accent-purple);
-            border: 1px solid rgba(167,139,250,0.35);
+
+        th:hover {
+            color: var(--text-primary);
         }
-        .flag-speed {
-            background: rgba(76,139,255,0.15);
-            color: var(--accent-blue);
-            border: 1px solid rgba(76,139,255,0.3);
+
+        tbody tr {
+            transition: background 0.15s;
+            cursor: pointer;
         }
-        .flag-sensor {
-            background: rgba(251,191,36,0.15);
+
+        tbody tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .tier-normal {
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .tier-watch {
             color: var(--accent-amber);
-            border: 1px solid rgba(251,191,36,0.3);
+            font-weight: 600;
+        }
+
+        .tier-alert {
+            color: var(--accent-red);
+            font-weight: 600;
         }
 
         .rec-cell {
-            white-space: normal;
-            max-width: 320px;
-            font-size: 0.78rem;
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             color: var(--text-secondary);
-            line-height: 1.35;
+            font-size: 0.78rem;
         }
 
-        .empty-state {
-            text-align: center;
-            padding: 36px 16px;
-            color: var(--text-muted);
-            font-size: 0.88rem;
+        .flag-tag {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-right: 4px;
         }
 
-        /* ── Alerts Panel ───────────────────────────────────────── */
+        .flag-speed {
+            background: rgba(76, 139, 255, 0.15);
+            color: var(--accent-blue);
+        }
+
+        .flag-sensor {
+            background: rgba(251, 191, 36, 0.15);
+            color: var(--accent-amber);
+        }
+
+        .flag-pattern-anomaly {
+            background: rgba(167, 139, 250, 0.18);
+            color: var(--accent-purple);
+        }
+
+        /* ── Alerts Panel ────────────────────────────────────────── */
         .alerts-panel {
             background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: var(--radius);
-            padding: 20px;
+            padding: 24px;
             margin-bottom: 24px;
         }
+
         .alerts-panel-header {
             display: flex;
-            align-items: center;
             justify-content: space-between;
-            margin-bottom: 14px;
+            align-items: center;
+            margin-bottom: 16px;
         }
-        .alerts-panel h2 {
+
+        .alerts-panel-header h2 {
             font-size: 1rem;
             font-weight: 600;
         }
+
         .alerts-list {
             display: flex;
             flex-direction: column;
             gap: 10px;
-            max-height: 380px;
+            max-height: 480px;
             overflow-y: auto;
-            padding-right: 4px;
         }
+
         .alert-card {
             background: var(--bg-secondary);
             border: 1px solid var(--border);
@@ -358,10 +877,22 @@
             gap: 6px;
             transition: border-color 0.2s;
         }
-        .alert-card.alert-border-alert { border-left: 4px solid var(--accent-red); }
-        .alert-card.alert-border-watch { border-left: 4px solid var(--accent-amber); }
-        .alert-card.alert-border-pattern { border-left: 4px solid var(--accent-purple); }
-        .alert-card:hover { border-color: var(--accent-blue); }
+
+        .alert-card.alert-border-alert {
+            border-left: 4px solid var(--accent-red);
+        }
+
+        .alert-card.alert-border-watch {
+            border-left: 4px solid var(--accent-amber);
+        }
+
+        .alert-card.alert-border-pattern {
+            border-left: 4px solid var(--accent-purple);
+        }
+
+        .alert-card:hover {
+            border-color: var(--accent-blue);
+        }
 
         .alert-top {
             display: flex;
@@ -369,6 +900,7 @@
             align-items: center;
             font-size: 0.78rem;
         }
+
         .alert-badge {
             font-size: 0.72rem;
             font-weight: 700;
@@ -376,24 +908,38 @@
             padding: 2px 8px;
             border-radius: 4px;
         }
-        .alert-badge.alert { background: var(--accent-red-dim); color: var(--accent-red); }
-        .alert-badge.watch { background: var(--accent-amber-dim); color: var(--accent-amber); }
-        .alert-badge.pattern { background: rgba(167,139,250,0.18); color: var(--accent-purple); }
+
+        .alert-badge.alert {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .alert-badge.watch {
+            background: var(--accent-amber-dim);
+            color: var(--accent-amber);
+        }
+
+        .alert-badge.pattern {
+            background: rgba(167, 139, 250, 0.18);
+            color: var(--accent-purple);
+        }
+
         .alert-reason {
             font-size: 0.82rem;
             color: var(--text-primary);
             font-weight: 500;
         }
+
         .alert-rec {
             font-size: 0.78rem;
             color: var(--text-secondary);
-            background: rgba(0,0,0,0.2);
+            background: rgba(0, 0, 0, 0.2);
             padding: 6px 10px;
             border-radius: 4px;
             border-left: 2px solid var(--accent-blue);
         }
 
-        /* ── Simulate Panel ─────────────────────────────────────── */
+        /* ── Stress Test Panel (Renamed) ─────────────────────────── */
         .sim-panel {
             background: var(--bg-card);
             border: 1px solid var(--border);
@@ -401,17 +947,20 @@
             padding: 24px;
             margin-bottom: 24px;
         }
+
         .sim-panel h2 {
             font-size: 1rem;
             font-weight: 600;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
-        .sim-panel .sim-label {
+
+        .sim-panel .sim-subtitle {
             font-size: 0.78rem;
             color: var(--accent-amber);
             margin-bottom: 16px;
             font-weight: 500;
         }
+
         .sim-controls {
             display: flex;
             gap: 14px;
@@ -419,6 +968,7 @@
             align-items: end;
             margin-bottom: 18px;
         }
+
         .sim-controls label {
             font-size: 0.78rem;
             color: var(--text-secondary);
@@ -426,7 +976,9 @@
             flex-direction: column;
             gap: 4px;
         }
-        .sim-controls select, .sim-controls input {
+
+        .sim-controls select,
+        .sim-controls input {
             background: var(--bg-secondary);
             color: var(--text-primary);
             border: 1px solid var(--border);
@@ -435,12 +987,22 @@
             font-family: inherit;
             font-size: 0.85rem;
         }
+
         .sim-results {
             display: none;
             margin-top: 12px;
         }
-        .sim-results.visible { display: block; }
-        .sim-chart-wrap { height: 320px; position: relative; margin-bottom: 14px; }
+
+        .sim-results.visible {
+            display: block;
+        }
+
+        .sim-chart-wrap {
+            height: 320px;
+            position: relative;
+            margin-bottom: 14px;
+        }
+
         .sim-summary {
             font-size: 0.86rem;
             padding: 14px 18px;
@@ -451,714 +1013,1539 @@
             line-height: 1.5;
         }
 
+        /* ── Detail Modal ────────────────────────────────────────── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 680px;
+            padding: 24px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 18px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
         /* ── Responsive ─────────────────────────────────────────── */
         @media (max-width: 768px) {
-            .container { padding: 16px; }
-            .header { padding: 16px; }
-            .cards-row { grid-template-columns: repeat(2, 1fr); }
+            .container {
+                padding: 16px;
+            }
+
+            .header {
+                padding: 16px;
+            }
+
+            .cards-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
     </style>
 </head>
+
 <body>
 
-<div class="banner">
-    ⚠ Research prototype. Trained on ~6 days of data (31 May – 5 Jun 2026). Not validated on real bearing failures.
-</div>
-
-<div id="demoModeBanner" class="demo-banner" style="display: none;">
-    Demo mode: results precomputed by the same pipeline; not a live service.
-</div>
-
-<div class="api-unreachable-banner" id="apiUnreachableBanner">
-    ⚠ API Unreachable – Unable to connect to the PredictiveOps scoring server at http://localhost:8000. Please verify the backend service is running.
-</div>
-
-<div class="header">
-    <h1 id="title">PredictiveOps – TxR Dashboard</h1>
-    <div class="header-actions">
-        <div class="status-dot" id="statusDot" title="API status"></div>
-        <span id="statusText" style="font-size:0.82rem;color:var(--text-secondary);">Connecting...</span>
-    </div>
-</div>
-
-<div class="container">
-
-    <!-- About 5 °C Physical Temperature Gate -->
-    <div class="about-card">
-        <h3>ℹ️ About the 5 °C Physical Temperature Gate</h3>
-        <p>
-            PredictiveOps pairs machine learning anomaly detection (Isolation Forest &amp; Autoencoder) with domain physics.
-            While machine learning models evaluate multidimensional patterns (speed, coach count, axle count, left-right divergence),
-            to eliminate false alarms from ambient temperature shifts, speed variations, or sensor drift without true bearing heating,
-            an Alert or Watch is <strong>only escalated if the bearing temperature residual over its rake-group baseline is &ge; 5.0 °C</strong>.
-            Statistical anomalies without this thermal rise (&Delta;T &lt; 5.0 °C) are flagged as <em>"pattern anomaly, no thermal rise (not escalated)"</em>
-            for sensor and data-quality inspection without triggering unneeded rolling-stock stops.
-        </p>
+    <div class="banner">
+        ⚠ Research prototype. Supports the static HABD alarm; does not replace it. Early anomaly detection research.
     </div>
 
-    <!-- Controls -->
-    <div class="controls-bar">
-        <select id="deviceSelect" class="device-select">
-            <option value="HABD-BGP-1">HABD-BGP-1</option>
-            <option value="HABD-BGP-2">HABD-BGP-2</option>
-            <option value="HABD-BHLE-1">HABD-BHLE-1</option>
-        </select>
-        <button class="btn btn-primary" id="replayBtn" onclick="startReplay()">▶ Replay Test Passes</button>
-        <button class="btn" id="stopBtn" onclick="stopReplay()" disabled>⏹ Stop</button>
-        <span id="replayStatus" style="font-size:0.82rem;color:var(--text-muted);"></span>
+    <div id="demoModeBanner" class="demo-banner" style="display: none;">
+        Demo mode: results precomputed by the verified pipeline; not a live service.
     </div>
 
-    <!-- Summary Cards -->
-    <div class="cards-row">
-        <div class="card">
-            <div class="card-label">Passes Scored</div>
-            <div class="card-value blue" id="cardTotal">0</div>
-            <div class="card-sub" id="cardTotalSub">stored &amp; scored</div>
-        </div>
-        <div class="card">
-            <div class="card-label">Normal</div>
-            <div class="card-value green" id="cardNormal">0</div>
-            <div class="card-sub">operating within baseline</div>
-        </div>
-        <div class="card">
-            <div class="card-label">Watch</div>
-            <div class="card-value amber" id="cardWatch">0</div>
-            <div class="card-sub">elevated score + 5°C gate</div>
-        </div>
-        <div class="card">
-            <div class="card-label">Alert</div>
-            <div class="card-value red" id="cardAlert">0</div>
-            <div class="card-sub">alert score + 5°C gate</div>
-        </div>
+    <div class="api-unreachable-banner" id="apiUnreachableBanner">
+        ⚠ API Unreachable – Unable to connect to scoring server at http://localhost:8000. Operating in precomputed demo
+        mode.
     </div>
 
-    <!-- Chart -->
-    <div class="chart-container">
-        <h2>Temperature &amp; Health Index Over Time</h2>
-        <div class="chart-canvas-wrap">
-            <canvas id="mainChart"></canvas>
+    <div class="header">
+        <div class="header-title-wrap">
+            <h1 id="title">PredictiveOps – Wayside Anomaly Detection Dashboard</h1>
+            <div class="header-subtitle">Supports the static HABD alarm; does not replace it &bull; Early anomaly
+                detection research</div>
         </div>
-    </div>
-
-    <!-- Recent Passes Table -->
-    <div class="table-container">
-        <h2>Recent Passes (last 30)</h2>
-        <table id="passesTable">
-            <thead>
-                <tr>
-                    <th>Time</th>
-                    <th>Rake Type</th>
-                    <th>Max Temp (°C)</th>
-                    <th>Residual vs Baseline</th>
-                    <th>Tier</th>
-                    <th>Static Rule</th>
-                    <th>Flags</th>
-                    <th>Recommendation (Decision Support)</th>
-                </tr>
-            </thead>
-            <tbody id="passesBody">
-                <tr><td colspan="8" class="empty-state">Loading stored passes...</td></tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Alerts Panel Feed -->
-    <div class="alerts-panel">
-        <div class="alerts-panel-header">
-            <h2>🚨 Alerts &amp; Event Feed (from /alerts)</h2>
-            <button class="btn" onclick="fetchAlertsFeed()" style="font-size:0.75rem;padding:4px 10px;">↻ Refresh Feed</button>
-        </div>
-        <div class="alerts-list" id="alertsList">
-            <div style="font-size:0.82rem;color:var(--text-muted);padding:10px;">Loading alerts feed...</div>
-        </div>
-    </div>
-
-    <!-- Simulate Fault -->
-    <div class="sim-panel">
-        <h2>🔬 Simulate Fault Injection</h2>
-        <div class="sim-label">SIMULATION – injects a gradual temperature ramp into test passes to compare model detection vs. static threshold rule.</div>
-        <div class="sim-controls">
-            <label>
-                Device
-                <select id="simDevice">
-                    <option value="HABD-BGP-1" selected>HABD-BGP-1</option>
-                    <option value="HABD-BGP-2">HABD-BGP-2</option>
-                    <option value="HABD-BHLE-1">HABD-BHLE-1</option>
+        <div class="header-actions">
+            <div class="dataset-switch-wrap">
+                <label for="datasetSelect">Dataset:</label>
+                <select id="datasetSelect" class="dataset-select" onchange="onDatasetChange(this.value)">
+                    <option value="june" selected>Review-2 data (31 May-5 Jun, 583 passes)</option>
+                    <option value="november">November data (1 Oct-13 Nov 2026, 4,412 passes, scored by the frozen
+                        Review-2 models; out-of-time evaluation)</option>
                 </select>
-            </label>
-            <label>
-                Side
-                <select id="simSide">
-                    <option value="left" selected>Left</option>
-                    <option value="right">Right</option>
-                </select>
-            </label>
-            <label>
-                Ramp (+°C)
-                <select id="simMag">
-                    <option value="10">+10°C</option>
-                    <option value="20" selected>+20°C</option>
-                    <option value="30">+30°C</option>
-                    <option value="40">+40°C</option>
-                </select>
-            </label>
-            <label>
-                Length (passes)
-                <select id="simLen">
-                    <option value="10">10 passes</option>
-                    <option value="20" selected>20 passes</option>
-                    <option value="30">30 passes</option>
-                </select>
-            </label>
-            <button class="btn btn-primary" onclick="runSimulation()">Run Simulation</button>
-        </div>
-        <div class="sim-results" id="simResults">
-            <div class="sim-chart-wrap">
-                <canvas id="simChart"></canvas>
             </div>
-            <div class="sim-summary" id="simSummary"></div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="status-dot" id="statusDot" title="API status"></div>
+                <span id="statusText" style="font-size:0.82rem;color:var(--text-secondary);">Connecting...</span>
+            </div>
         </div>
     </div>
 
-</div>
+    <div class="container">
 
-<script>
-// ── State ───────────────────────────────────────────────────────────────────
-let mainChart = null;
-let simChart = null;
-let replayRunning = false;
-let replayTimeout = null;
-let scoredPasses = [];  // {time, maxTemp, aeHealth, tier, recommendation, ...}
-let tierCounts = { Normal: 0, Watch: 0, Alert: 0 };
+        <!-- About 5 °C Physical Temperature Gate -->
+        <div class="info-card">
+            <h3>ℹ️ About the 5 °C Physical Temperature Gate</h3>
+            <p>
+                PredictiveOps pairs machine learning anomaly detection (Isolation Forest &amp; Autoencoder) with domain
+                physics.
+                While machine learning models evaluate multidimensional patterns (speed, coach count, axle count,
+                left-right divergence),
+                to reduce false alarms,
+                an Alert or Watch is <strong>only escalated if the bearing temperature residual over its rake-group
+                    baseline is &ge; 5.0 °C</strong>.
+                Statistical anomalies without this thermal rise (&Delta;T &lt; 5.0 °C) are flagged as <em>"pattern
+                    anomaly, no thermal rise (not escalated)"</em>
+                for sensor and data-quality inspection without triggering unneeded rolling-stock inspections.
+            </p>
+        </div>
 
-const API = '';  // same origin
+        <!-- ══════════════════════════════════════════════════════════════════════ -->
+        <!-- NOVEMBER SPECIFIC PANELS (Visible in November Mode)                  -->
+        <!-- ══════════════════════════════════════════════════════════════════════ -->
+        <div id="novemberPanels" style="display: none;">
 
-// ── PredictiveOps Static Demo Data Layer ────────────────────────────────────
-let isDemoMode = Boolean(window.PREDICTIVEOPS_DEMO);
-const origFetch = window.fetch;
-const historyCache = {}; // device -> { list: [], map: Map }
+            <!-- Inspected Event Card (8 Nov 13:17:56 HABD-BGP-1) -->
+            <div class="event-card" id="inspectedEventCard">
+                <div class="event-card-header">
+                    <h2>🔍 Inspected Event: 2026-11-08 13:17:56 HABD-BGP-1 (Train <span id="ievTrain">T-024</span>)</h2>
+                    <span class="alert-badge alert">Both Models: Alert</span>
+                </div>
+                <div class="event-grid">
+                    <div class="event-field">
+                        <div class="event-field-label">Timestamp &amp; Device</div>
+                        <div class="event-field-value" id="ievTimeDev">2026-11-08 13:17:56 &bull; HABD-BGP-1</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Rake Group &amp; Dir</div>
+                        <div class="event-field-value" id="ievRakeDir">BCN_FAMILY &bull; UP</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Speed &amp; Formation</div>
+                        <div class="event-field-value" id="ievFormation">13.32 km/h &bull; 44 coaches / 178 axles (Rake
+                            BCN)</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Max Right Temp</div>
+                        <div class="event-field-value" style="color:var(--accent-red);" id="ievMaxRight">79.57 °C</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Max Left Temp</div>
+                        <div class="event-field-value" id="ievMaxLeft">41.14 °C</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Max Axle Diff Temp</div>
+                        <div class="event-field-value" style="color:var(--accent-red);" id="ievMaxDiff">40.24 °C</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Rake Residual</div>
+                        <div class="event-field-value" style="color:var(--accent-red);" id="ievResidual">+37.52 °C</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">AE Health Index (0-100)</div>
+                        <div class="event-field-value" style="color:var(--accent-red);" id="ievAeHealth">0.0 / 100
+                            (Alert)</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">IF Health Index (0-100)</div>
+                        <div class="event-field-value" style="color:var(--accent-red);" id="ievIfHealth">0.88 / 100
+                            (Alert)</div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Health Index Scale</div>
+                        <div class="event-field-value"
+                            style="font-size:0.75rem;line-height:1.3;color:var(--text-secondary);" id="ievHiScale">
+                            Health Index = 100 x (1 - share of clean training passes scoring at or below this pass).
+                            Watch at about 5 (95th percentile of clean scores), Alert at about 1 (99th percentile).
+                        </div>
+                    </div>
+                    <div class="event-field">
+                        <div class="event-field-label">Static Rule Status</div>
+                        <div class="event-field-value" style="color:var(--accent-green);" id="ievStatic">Normal (not above 90 °C static alarm limit)</div>
+                    </div>
+                </div>
+                <div class="event-remark-box">
+                    <div class="event-remark-title">Staff Inspection Remark:</div>
+                    <div class="event-remark-text" id="ievRemark">&ldquo;checked and found all axle temp within
+                        limit&rdquo;</div>
+                </div>
+                <div class="event-caveat" id="ievCaveat">
+                    Single-record field remark from physical yard inspection. Not a statistical benchmark and not a
+                    confirmed false alarm.
+                </div>
+            </div>
 
-function enableDemoMode() {
-    isDemoMode = true;
-    const banner = document.getElementById('demoModeBanner');
-    if (banner) banner.style.display = 'block';
-    const unreachable = document.getElementById('apiUnreachableBanner');
-    if (unreachable) unreachable.style.display = 'none';
-    const dot = document.getElementById('statusDot');
-    if (dot) dot.style.background = 'var(--accent-blue)';
-    const txt = document.getElementById('statusText');
-    if (txt) txt.textContent = 'Demo Mode (Precomputed)';
-}
+            <!-- Daily Strip: Lowest Health Index per Day -->
+            <div class="daily-strip-container">
+                <div class="daily-strip-header">
+                    <h2>📅 Daily Timeline: Lowest Health Index per Day (1 Oct – 13 Nov 2026, 44 Days)</h2>
+                    <span style="font-size:0.78rem;color:var(--text-muted);">Click a day to filter passes table</span>
+                </div>
+                <div class="daily-strip-scroll" id="dailyStripScroll">
+                    <!-- Populated dynamically from demo/nov/overview.json -->
+                </div>
+            </div>
 
-async function ensureHistoryCached(deviceId) {
-    if (historyCache[deviceId]) return historyCache[deviceId];
-    try {
-        const resp = await origFetch(`demo/history_${deviceId}.json`);
-        if (resp.ok) {
-            const data = await resp.json();
-            const map = new Map();
-            (data.passes || []).forEach(p => {
-                map.set(String(p.time), p);
-                if (p.id !== undefined) map.set(`row_${p.id}`, p);
-            });
-            historyCache[deviceId] = { list: data.passes || [], map: map };
-            return historyCache[deviceId];
+            <!-- Weekly & Device Breakdown Grid -->
+            <div class="panel-box" style="margin-bottom: 24px;">
+                <h2>📊 Weekly &amp; Device Breakdown (Frozen Run: 10 Watch, 5 Alert, 936 Pattern Anomalies, Static 0)
+                </h2>
+                <div id="novStaticRuleNote" style="font-size:0.78rem;color:var(--text-muted);margin:-6px 0 12px 0;">
+                    Static HABD rule: Max Temp above 80 °C (ICF, LHB, VANDEBHARAT, ENGINE, UNKNOWN) or above 90 °C (BCN_FAMILY, FREIGHT_OTHER) — 0 exceeded.
+                </div>
+                <div class="comparison-table-wrap">
+                    <table class="comparison-table" id="novWeeklyTable">
+                        <thead>
+                            <tr>
+                                <th>Week</th>
+                                <th>Dates</th>
+                                <th>Total Passes</th>
+                                <th>HABD-BGP-1</th>
+                                <th>HABD-BGP-2</th>
+                                <th>HABD-BHLE-1</th>
+                                <th>Normal</th>
+                                <th>Watch</th>
+                                <th>Alert</th>
+                                <th>Pattern Anomalies</th>
+                            </tr>
+                        </thead>
+                        <tbody id="novWeeklyBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Dual Panels: Data Quality Audit & Calibration Agreement -->
+            <div class="dual-panel-grid">
+                <!-- Data Quality Audit -->
+                <div class="panel-box">
+                    <h2>🛠️ Data-Quality &amp; Telemetry Audit</h2>
+                    <ul class="audit-list">
+                        <li class="audit-item">
+                            <span class="audit-label">Duplicates Dropped (DeviceID + Time):</span>
+                            <span class="audit-val" id="dqDuplicates">3</span>
+                        </li>
+                        <li class="audit-item">
+                            <span class="audit-label">Speed replaced (&gt; 130 km/h):</span>
+                            <span class="audit-val" id="dqSpeed">24 (4 June, 20 Nov)</span>
+                        </li>
+                        <li class="audit-item">
+                            <span class="audit-label">Flat-sensor rule (|L-R| &lt; 0.3 C and both 34-36 C):</span>
+                            <span class="audit-val" id="dqFlat">11 June, 190 Nov (174 train, 16 test); 185 (11 June + 174 Nov) excluded from 3,996 train -&gt; 3,811 clean.</span>
+                        </li>
+                        <li class="audit-item">
+                            <span class="audit-label">HABD-BGP-2 Outage Gap:</span>
+                            <span class="audit-val" id="dqGap">20.8h on 11 Nov</span>
+                        </li>
+                        <li class="audit-item">
+                            <span class="audit-label">Unseen Rake Codes in June:</span>
+                            <span class="audit-val" id="dqUnseenRakes">WDG-4/WDP-4 (29), WAP-7/WAG-9/WAG-7 (25), BCBFG
+                                (8), BLLB (4), BTPGLN (1), BOYEL (1), WAG-12 (1), WAG-5/WAM-4 (1), WDM-3A/WDG-3A
+                                (1)</span>
+                        </li>
+                    </ul>
+                    <div style="font-size:0.76rem;color:var(--text-muted);margin-top:10px;">
+                        71 unseen rake passes in November mapped into frozen fallback Rake_Group (FREIGHT_OTHER).<br>
+                        <strong>Note:</strong> Locomotive codes such as WDG-4/WDP-4 and WAP-7/WAG-9/WAG-7 map to
+                        FREIGHT_OTHER under the frozen mapping (static alarm above 90 °C). (54 passes; 57 passes across all
+                        locomotive codes).
+                    </div>
+                </div>
+
+                <!-- Wayside vs Handheld Agreement -->
+                <div class="panel-box">
+                    <h2>🎯 Sensor Agreement (Calibration Evaluation)</h2>
+                    <div class="cal-stat-grid" style="grid-template-columns: 1fr 1fr;">
+                        <div class="cal-stat-card">
+                            <div class="cal-stat-label">Oct-Nov Window (N=11,829)</div>
+                            <div class="cal-stat-val" id="calWindowStat">Mean -1.12 °C &bull; Std 3.08 °C</div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:3px;" id="calWindowSub">
+                                Median -0.90 °C &bull; p5/p95: -6.3 to +3.5 °C &bull; |dev|&gt;5°C: 10.47%</div>
+                        </div>
+                        <div class="cal-stat-card">
+                            <div class="cal-stat-label">HWH sheet (N=90,142)</div>
+                            <div class="cal-stat-val" id="calHwhStat">Mean -1.27 °C &bull; Std 2.90 °C</div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:3px;" id="calHwhSub">Median
+                                -1.20 °C &bull; p5/p95: -6.1 to +3.2 °C &bull; |dev|&gt;5°C: 10.03%</div>
+                        </div>
+                    </div>
+                    <div id="calPopHeading"
+                        style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);margin-top:10px;margin-bottom:4px;">
+                        Deviation Distribution (HABD − Manual Infrared) — All Valid Matched Axles across 4 sheets (HWH, MLDT, SDAH, ASN) (N =
+                        127,906)
+                    </div>
+                    <div style="height: 120px; position: relative; margin-bottom: 8px;">
+                        <canvas id="calHistChart"></canvas>
+                    </div>
+                    <div id="calHistNote" style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:6px;">
+                        2 records deviate by more than 100 C (likely entry errors); kept in N.
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);line-height:1.4;" id="calCaveat">
+                        Manual handheld infrared pyrometer readings may carry measurement noise (for example operator
+                        targeting angle, distance, bearing cooling). Conditioning on
+                        temperature bands produces opposite deviation signs above 50 °C (mean deviation -5.55 °C
+                        [N=3,348] when cut on manual &gt; 50 °C vs +2.12 °C [N=1,753] when cut on HABD &gt; 50 °C across
+                        all 127,906 matched axles) consistent with regression to the mean. Consequently, these calibration
+                        records do not support any claim that HABD infrared readings systematically under-read.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Retraining Experiment Panel (Read-only, not production) -->
+            <div class="retrain-panel">
+                <div class="retrain-header">
+                    <h2>🧪 Retraining Experiment: Combined Data Evaluation</h2>
+                    <span class="research-badge">Research Only – Not Production</span>
+                </div>
+                <div class="retrain-conclusion">
+                    <strong>Audit Conclusion:</strong> Retraining recalibrated the scores; gated detection and alert
+                    rates are not distinguishable. The frozen models remain the reference.
+                </div>
+                <div class="comparison-table-wrap">
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Evaluation Slice</th>
+                                <th>Metric</th>
+                                <th>Frozen Review-2 Models (Production Reference)</th>
+                                <th>Candidate Retrained Models (Research)</th>
+                                <th>Difference &amp; Audit Note</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td rowspan="2" style="font-weight:600;">999-Pass Out-of-Time Test Set</td>
+                                <td>Gated Flags (Alert / Watch)</td>
+                                <td><strong>3</strong> (2 Alert, 1 Watch)</td>
+                                <td><strong>10</strong> (3 Alert, 7 Watch)</td>
+                                <td>Comparable gated detection; no false alarm spike</td>
+                            </tr>
+                            <tr>
+                                <td>Ungated Flags</td>
+                                <td>257 (50 Alert, 207 Watch)</td>
+                                <td>95 (31 Alert, 64 Watch)</td>
+                                <td>Candidate model recalibrated unscaled raw scores</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="3" style="font-weight:600;">480-Trial Ramp Stress Test</td>
+                                <td>Combined Gated Detection</td>
+                                <td><strong>73.5%</strong> (73.54% [69.42, 77.29]%)</td>
+                                <td><strong>76.9%</strong> (76.88% [72.90, 80.42]%)</td>
+                                <td>Overlap in 95% Wilson intervals; no significant difference</td>
+                            </tr>
+                            <tr>
+                                <td>Autoencoder Gated Detection</td>
+                                <td>73.3% (73.33% [69.20, 77.09]%)</td>
+                                <td>66.5% (66.46% [62.12, 70.54]%)</td>
+                                <td>Frozen AE maintains higher sensitivity</td>
+                            </tr>
+                            <tr>
+                                <td>Isolation Forest Gated Detection</td>
+                                <td>37.9% (37.92% [33.69, 42.34]%)</td>
+                                <td>75.8% (75.83% [71.81, 79.45]%)</td>
+                                <td>Candidate IF learned wider multi-month baselines</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+        <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+        <!-- Controls (Replay & Filters) -->
+        <div class="controls-bar">
+            <select id="deviceSelect" class="device-select" onchange="onDeviceChange()">
+                <option value="all" selected>All Devices (3 Waysides)</option>
+                <option value="HABD-BGP-1">HABD-BGP-1</option>
+                <option value="HABD-BGP-2">HABD-BGP-2</option>
+                <option value="HABD-BHLE-1">HABD-BHLE-1</option>
+            </select>
+            <div id="novFilterControls" style="display: none; align-items: center; gap: 8px;">
+                <select id="novWeekSelect" class="select-input" onchange="onNovWeekChange()">
+                    <option value="all" selected>All Weeks (40–46)</option>
+                    <option value="40">Week 40 (1 Oct - 4 Oct)</option>
+                    <option value="41">Week 41 (5 Oct - 11 Oct)</option>
+                    <option value="42">Week 42 (12 Oct - 18 Oct)</option>
+                    <option value="43">Week 43 (19 Oct - 25 Oct)</option>
+                    <option value="44">Week 44 (26 Oct - 1 Nov)</option>
+                    <option value="45">Week 45 (2 Nov - 8 Nov)</option>
+                    <option value="46">Week 46 (9 Nov - 13 Nov)</option>
+                </select>
+                <select id="novSpeedSelect" class="select-input">
+                    <option value="1">Speed: 1x</option>
+                    <option value="2">Speed: 2x</option>
+                    <option value="5" selected>Speed: 5x</option>
+                    <option value="10">Speed: 10x</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" id="replayBtn" onclick="startReplay()">▶ Replay Passes</button>
+            <button class="btn" id="stopBtn" onclick="stopReplay()" disabled>⏹ Stop</button>
+            <span id="replayStatus" style="font-size:0.82rem;color:var(--text-muted);"></span>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="cards-row">
+            <div class="card">
+                <div class="card-label">Passes Scored</div>
+                <div class="card-value blue" id="cardTotal">0</div>
+                <div class="card-sub" id="cardTotalSub">stored &amp; scored</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Normal</div>
+                <div class="card-value green" id="cardNormal">0</div>
+                <div class="card-sub">operating within baseline</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Watch</div>
+                <div class="card-value amber" id="cardWatch">0</div>
+                <div class="card-sub" id="cardWatchSub">elevated score + 5°C gate</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Alert</div>
+                <div class="card-value red" id="cardAlert">0</div>
+                <div class="card-sub" id="cardAlertSub">alert score + 5°C gate</div>
+            </div>
+            <div class="card" id="cardPatternWrap">
+                <div class="card-label">Pattern Anomalies</div>
+                <div class="card-value purple" id="cardPattern">0</div>
+                <div class="card-sub">score &gt; thr, &Delta;T &lt; 5°C (gated)</div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container">
+            <h2>Temperature &amp; Health Index Over Time</h2>
+            <div class="chart-canvas-wrap">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Passes Table with Multi-Filter -->
+        <div class="table-container">
+            <div class="table-header-row">
+                <h2 id="tableTitle">Passes Feed</h2>
+                <div class="table-filters" id="tableFilterRow">
+                    <select id="filterTier" class="table-filter-select" onchange="renderFilteredTable()">
+                        <option value="all">All Tiers</option>
+                        <option value="Alert">Alerts Only</option>
+                        <option value="Watch">Watches Only</option>
+                        <option value="Pattern">Pattern Anomalies</option>
+                        <option value="Normal">Normal</option>
+                    </select>
+                    <select id="filterRake" class="table-filter-select" onchange="renderFilteredTable()">
+                        <option value="all">All Rake Groups</option>
+                        <option value="BCN_FAMILY">BCN_FAMILY</option>
+                        <option value="BOXN_FAMILY">BOXN_FAMILY</option>
+                        <option value="COACHING_ICF">COACHING_ICF</option>
+                        <option value="COACHING_LHB">COACHING_LHB</option>
+                        <option value="CONTAINER">CONTAINER</option>
+                        <option value="LOCO">LOCO</option>
+                        <option value="OTHER_FREIGHT">OTHER_FREIGHT</option>
+                    </select>
+                    <select id="filterDir" class="table-filter-select" onchange="renderFilteredTable()">
+                        <option value="all">All Directions</option>
+                        <option value="UP">UP</option>
+                        <option value="DOWN">DOWN</option>
+                    </select>
+                </div>
+            </div>
+            <div id="filterChipsBar"
+                style="display:flex;align-items:center;gap:8px;margin:6px 0 10px 0;min-height:24px;"></div>
+            <table id="passesTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('time')">Time ⇅</th>
+                        <th onclick="sortTable('rakeType')">Rake Type ⇅</th>
+                        <th onclick="sortTable('dir')">Dir ⇅</th>
+                        <th onclick="sortTable('maxTemp')">Max Temp (°C) ⇅</th>
+                        <th onclick="sortTable('tempResid')">Residual ⇅</th>
+                        <th onclick="sortTable('tier')">Tier ⇅</th>
+                        <th>Static Rule</th>
+                        <th>Flags</th>
+                        <th>Recommendation (Decision Support)</th>
+                    </tr>
+                </thead>
+                <tbody id="passesBody">
+                    <tr>
+                        <td colspan="9" class="empty-state">Loading stored passes...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Alerts Panel Feed -->
+        <div class="alerts-panel">
+            <div class="alerts-panel-header">
+                <h2>🚨 Alerts &amp; Event Feed</h2>
+                <button class="btn" onclick="fetchAlertsFeed()" style="font-size:0.75rem;padding:4px 10px;">↻ Refresh
+                    Feed</button>
+            </div>
+            <div class="alerts-list" id="alertsList">
+                <div style="font-size:0.82rem;color:var(--text-muted);padding:10px;">Loading alerts feed...</div>
+            </div>
+        </div>
+
+        <!-- Synthetic temperature-ramp stress test (Renamed from Fault Simulation) -->
+        <div class="sim-panel">
+            <h2>🔬 Synthetic temperature-ramp stress test</h2>
+            <div class="sim-subtitle">Synthetic temperature rise injected into real HABD sequences; not a
+                bearing-failure model.</div>
+            <div class="sim-controls">
+                <label>
+                    Device
+                    <select id="simDevice">
+                        <option value="HABD-BGP-1" selected>HABD-BGP-1</option>
+                        <option value="HABD-BGP-2">HABD-BGP-2</option>
+                        <option value="HABD-BHLE-1">HABD-BHLE-1</option>
+                    </select>
+                </label>
+                <label>
+                    Side
+                    <select id="simSide">
+                        <option value="left" selected>Left</option>
+                        <option value="right">Right</option>
+                    </select>
+                </label>
+                <label>
+                    Ramp (+°C)
+                    <select id="simMag">
+                        <option value="10">+10°C</option>
+                        <option value="20" selected>+20°C</option>
+                        <option value="30">+30°C</option>
+                        <option value="40">+40°C</option>
+                    </select>
+                </label>
+                <label>
+                    Length (passes)
+                    <select id="simLen">
+                        <option value="10">10 passes</option>
+                        <option value="20" selected>20 passes</option>
+                        <option value="30">30 passes</option>
+                    </select>
+                </label>
+                <button class="btn btn-primary" onclick="runSimulation()">Run Stress Test</button>
+            </div>
+            <div class="sim-results" id="simResults">
+                <div class="sim-chart-wrap">
+                    <canvas id="simChart"></canvas>
+                </div>
+                <div class="sim-summary" id="simSummary"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Pass Detail Modal -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+            <h2 style="font-size:1.1rem;margin-bottom:14px;color:var(--accent-blue);" id="modalTitle">Pass Inspection
+                Detail</h2>
+            <div class="event-grid" id="modalGrid">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="event-remark-box" id="modalRemarkBox" style="display:none;">
+                <div class="event-remark-title">Staff / Operational Remarks:</div>
+                <div class="event-remark-text" id="modalRemarkText"></div>
+            </div>
+            <div style="margin-top:14px;text-align:right;">
+                <button class="btn btn-primary" onclick="closeDetailModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── State ───────────────────────────────────────────────────────────────────
+        let currentDataset = 'june'; // 'june' or 'november'
+        let mainChart = null;
+        let simChart = null;
+        let calHistChart = null;
+        let replayRunning = false;
+        let replayTimeout = null;
+        let scoredPasses = [];  // Array of passes for chart & table
+        let tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+        let novWeeklyData = [];
+        let novPassesCache = {}; // "dev_week" -> Array of passes
+        let sortColumn = 'time';
+        let sortAsc = false;
+
+        const API = '';  // same origin
+
+        // ── PredictiveOps Static Demo Data Layer ────────────────────────────────────
+        let isDemoMode = Boolean(window.PREDICTIVEOPS_DEMO);
+        const origFetch = window.fetch;
+        const historyCache = {}; // device -> { list: [], map: Map }
+
+        function enableDemoMode() {
+            isDemoMode = true;
+            const banner = document.getElementById('demoModeBanner');
+            if (banner) banner.style.display = 'block';
+            const unreachable = document.getElementById('apiUnreachableBanner');
+            if (unreachable) unreachable.style.display = 'none';
+            const dot = document.getElementById('statusDot');
+            if (dot) dot.style.background = 'var(--accent-blue)';
+            const txt = document.getElementById('statusText');
+            if (txt) txt.textContent = 'Demo Mode (Precomputed)';
         }
-    } catch (e) {
-        console.warn('Failed caching history for ' + deviceId, e);
-    }
-    return null;
-}
 
-async function handleDemoRequest(urlStr, method, init) {
-    enableDemoMode();
-
-    // 1. Health check
-    if (urlStr === '/health' || urlStr.endsWith('/health')) {
-        return origFetch('demo/health.json');
-    }
-
-    // 2. Devices list
-    if (urlStr.includes('/devices') && !urlStr.includes('/devices/')) {
-        return origFetch('demo/devices.json');
-    }
-
-    // 3. Alerts feed
-    if (urlStr.includes('/alerts')) {
-        return origFetch('demo/alerts.json');
-    }
-
-    // 4. Device history
-    const histMatch = urlStr.match(/\/history\/([^?&/]+)/);
-    if (histMatch) {
-        const dev = histMatch[1];
-        return origFetch(`demo/history_${dev}.json`);
-    }
-
-    // 5. Test replay passes
-    const repMatch = urlStr.match(/\/replay\/([^?&/]+)/);
-    if (repMatch) {
-        const dev = repMatch[1];
-        ensureHistoryCached(dev);
-        return origFetch(`demo/replay_${dev}.json`);
-    }
-
-    // 6. Simulate fault injection
-    if (urlStr.includes('/simulate_fault')) {
-        let dev = 'HABD-BGP-1';
-        let side = 'left';
-        let mag = 20;
-        let len = 20;
-
-        if (urlStr.includes('?')) {
-            const q = new URLSearchParams(urlStr.split('?')[1]);
-            dev = q.get('device_id') || dev;
-            side = q.get('side') || side;
-            mag = parseInt(q.get('ramp_magnitude') || '20', 10);
-            len = parseInt(q.get('ramp_length') || '20', 10);
-        }
-        if (init && init.body && typeof init.body === 'string') {
+        async function ensureHistoryCached(deviceId) {
+            if (historyCache[deviceId]) return historyCache[deviceId];
             try {
-                const b = JSON.parse(init.body);
-                if (b.device_id) dev = b.device_id;
-                if (b.side) side = b.side;
-                if (b.ramp_magnitude !== undefined) mag = parseInt(b.ramp_magnitude, 10);
-                if (b.ramp_length !== undefined) len = parseInt(b.ramp_length, 10);
-            } catch (_) {}
-        }
-
-        return origFetch(`demo/sim_${dev}_${side}_${mag}_${len}.json`);
-    }
-
-    // 7. Score pass during replay
-    if (urlStr.includes('/score') && method === 'POST') {
-        let body = {};
-        if (init && init.body) {
-            body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
-        }
-        const dev = body.DeviceID || 'HABD-BGP-1';
-        const timeStr = String(body.Time || '');
-        const rowId = body.row_id;
-
-        let cached = historyCache[dev];
-        if (!cached) {
-            cached = await ensureHistoryCached(dev);
-        }
-
-        let matched = null;
-        if (cached) {
-            if (timeStr && cached.map.has(timeStr)) {
-                matched = cached.map.get(timeStr);
-            } else if (rowId !== undefined && cached.map.has(`row_${rowId}`)) {
-                matched = cached.map.get(`row_${rowId}`);
+                const resp = await origFetch(`demo/history_${deviceId}.json`);
+                const data = await resp.json();
+                const list = data.passes || [];
+                const map = new Map();
+                list.forEach(p => { if (p.time) map.set(p.time, p); });
+                historyCache[deviceId] = { list, map };
+                return historyCache[deviceId];
+            } catch (_) {
+                return { list: [], map: new Map() };
             }
         }
 
-        if (matched) {
-            const scoreObj = {
-                row_id: matched.id || rowId || 0,
-                DeviceID: dev,
-                Time: matched.time || timeStr,
-                if_score: Number(matched.if_score || 0),
-                ae_score: Number(matched.ae_score || 0),
-                if_health: Number(matched.if_health || 100),
-                ae_health: Number(matched.ae_health || 100),
-                if_gated_tier: matched.if_tier || 'Normal',
-                ae_gated_tier: matched.ae_tier || 'Normal',
-                combined_tier: matched.combined_tier || 'Normal',
-                static_rule_status: matched.static_rule_status || 'OK',
-                static_threshold_degC: Number(matched.static_threshold_degC || 80),
-                Temp_Resid_Rake: Number(matched.temp_resid_rake || 0),
-                Speed_Imputed: Number(matched.speed_imputed || 0),
-                Suspect_Flat_Sensor: Number(matched.suspect_flat_sensor || 0),
-                pattern_anomaly: Boolean(matched.pattern_anomaly),
-                recommendation: matched.recommendation || 'No action. Continue routine monitoring.',
-            };
-            return new Response(JSON.stringify(scoreObj), {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-            });
+        async function handleDemoRequest(urlStr, method, init) {
+            enableDemoMode();
+
+            if (urlStr === '/health' || urlStr.endsWith('/health')) {
+                return origFetch('demo/health.json');
+            }
+
+            if (urlStr.includes('/devices') && !urlStr.includes('/devices/')) {
+                return origFetch('demo/devices.json');
+            }
+
+            if (urlStr.includes('/alerts')) {
+                return origFetch('demo/alerts.json');
+            }
+
+            const histMatch = urlStr.match(/\/history\/([^?&/]+)/);
+            if (histMatch) {
+                const dev = histMatch[1];
+                return origFetch(`demo/history_${dev}.json`);
+            }
+
+            const repMatch = urlStr.match(/\/replay\/([^?&/]+)/);
+            if (repMatch) {
+                const dev = repMatch[1];
+                ensureHistoryCached(dev);
+                return origFetch(`demo/replay_${dev}.json`);
+            }
+
+            if (urlStr.includes('/simulate_fault')) {
+                let dev = 'HABD-BGP-1';
+                let side = 'left';
+                let mag = 20;
+                let len = 20;
+
+                if (urlStr.includes('?')) {
+                    const q = new URLSearchParams(urlStr.split('?')[1]);
+                    dev = q.get('device_id') || dev;
+                    side = q.get('side') || side;
+                    mag = parseInt(q.get('ramp_magnitude') || '20', 10);
+                    len = parseInt(q.get('ramp_length') || '20', 10);
+                }
+                return origFetch(`demo/sim_${dev}_${side}_${mag}_${len}.json`);
+            }
+
+            if (urlStr.includes('/score')) {
+                let body = {};
+                if (init && init.body) {
+                    try { body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body; } catch (_) { }
+                }
+                const dev = body.DeviceID || 'HABD-BGP-1';
+                const pTime = body.Time;
+                const cache = await ensureHistoryCached(dev);
+                const match = pTime ? cache.map.get(pTime) : null;
+
+                if (match) {
+                    const scoreObj = {
+                        DeviceID: dev,
+                        Time: match.time,
+                        if_score: match.if_score,
+                        if_health: match.if_health,
+                        if_tier: match.if_tier,
+                        ae_score: match.ae_score,
+                        ae_health: match.ae_health,
+                        ae_tier: match.ae_tier,
+                        combined_tier: match.combined_tier,
+                        pattern_anomaly: Boolean(match.pattern_anomaly),
+                        static_rule_status: match.static_rule_status || 'OK',
+                        static_threshold_degC: match.static_threshold_degC || 80.0,
+                        Temp_Resid_Rake: match.temp_resid_rake || 0.0,
+                        recommendation: match.recommendation || 'No action. Continue routine monitoring.',
+                        Speed_Imputed: match.speed_imputed ? 1 : 0,
+                        Suspect_Flat_Sensor: match.suspect_flat_sensor ? 1 : 0,
+                    };
+                    return new Response(JSON.stringify(scoreObj), {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' },
+                    });
+                }
+
+                const fallbackObj = {
+                    DeviceID: dev,
+                    Time: pTime || new Date().toISOString(),
+                    if_score: 0.1,
+                    if_health: 100.0,
+                    if_tier: 'Normal',
+                    ae_score: 0.01,
+                    ae_health: 100.0,
+                    ae_tier: 'Normal',
+                    combined_tier: 'Normal',
+                    pattern_anomaly: false,
+                    static_rule_status: 'OK',
+                    static_threshold_degC: 80.0,
+                    Temp_Resid_Rake: 0.0,
+                    recommendation: 'No action. Continue routine monitoring.',
+                };
+                return new Response(JSON.stringify(fallbackObj), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                });
+            }
+
+            return origFetch(urlStr, init);
         }
 
-        const fallbackObj = {
-            row_id: rowId || 0,
-            DeviceID: dev,
-            Time: timeStr,
-            if_score: 0.45,
-            ae_score: 0.01,
-            if_health: 95.0,
-            ae_health: 95.0,
-            if_gated_tier: 'Normal',
-            ae_gated_tier: 'Normal',
-            combined_tier: 'Normal',
-            static_rule_status: 'OK',
-            static_threshold_degC: 80.0,
-            Temp_Resid_Rake: 0.0,
-            Speed_Imputed: 0,
-            Suspect_Flat_Sensor: 0,
-            pattern_anomaly: false,
-            recommendation: 'No action. Continue routine monitoring.',
-        };
-        return new Response(JSON.stringify(fallbackObj), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-        });
-    }
+        // Global fetch override for transparent demo routing
+        window.fetch = async function (resource, init = {}) {
+            const urlStr = (typeof resource === 'string') ? resource : (resource.url || '');
+            const method = (init.method || 'GET').toUpperCase();
 
-    return origFetch(urlStr, init);
-}
-
-// Global fetch override for transparent demo routing
-window.fetch = async function(resource, init = {}) {
-    const urlStr = (typeof resource === 'string') ? resource : (resource.url || '');
-    const method = (init.method || 'GET').toUpperCase();
-
-    if (isDemoMode) {
-        return handleDemoRequest(urlStr, method, init);
-    }
-
-    if (urlStr === '/health' || urlStr.endsWith('/health')) {
-        try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 1500);
-            const customInit = { ...init, signal: controller.signal };
-            const resp = await origFetch(resource, customInit);
-            clearTimeout(timeoutId);
-            if (resp.ok) {
-                return resp;
-            } else {
+            if (isDemoMode) {
                 return handleDemoRequest(urlStr, method, init);
             }
-        } catch (_) {
-            return handleDemoRequest(urlStr, method, init);
-        }
-    }
 
-    try {
-        return await origFetch(resource, init);
-    } catch (_) {
-        return handleDemoRequest(urlStr, method, init);
-    }
-};
-
-// ── Time Formatter (e.g. "5 Jun 06:46") ─────────────────────────────────────
-function formatDateTime(timeStr) {
-    if (!timeStr) return '';
-    const cleanStr = String(timeStr).replace('T', ' ');
-    const d = new Date(cleanStr.replace(/-/g, '/'));
-    if (isNaN(d.getTime())) {
-        const parts = cleanStr.split(' ');
-        if (parts.length >= 2) {
-            const dateParts = parts[0].split('-');
-            const timeParts = parts[1].split(':');
-            if (dateParts.length === 3 && timeParts.length >= 2) {
-                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                const monIdx = parseInt(dateParts[1], 10) - 1;
-                const day = parseInt(dateParts[2], 10);
-                return `${day} ${months[monIdx] || dateParts[1]} ${timeParts[0]}:${timeParts[1]}`;
+            if (urlStr === '/health' || urlStr.endsWith('/health')) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 1500);
+                    const customInit = { ...init, signal: controller.signal };
+                    const resp = await origFetch(resource, customInit);
+                    clearTimeout(timeoutId);
+                    if (resp.ok) return resp;
+                    return handleDemoRequest(urlStr, method, init);
+                } catch (_) {
+                    return handleDemoRequest(urlStr, method, init);
+                }
             }
-        }
-        return timeStr.substring(0, 16);
-    }
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const day = d.getDate();
-    const mon = months[d.getMonth()];
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${day} ${mon} ${hh}:${mm}`;
-}
 
-// ── Init ────────────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', async () => {
-    initMainChart();
-    document.getElementById('deviceSelect').addEventListener('change', onDeviceChange);
-    await checkHealth();
-    preloadStoredPasses();
-    fetchAlertsFeed();
-});
-
-async function checkHealth() {
-    try {
-        const resp = await fetch(API + '/health');
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const d = await resp.json();
-        const dot = document.getElementById('statusDot');
-        const txt = document.getElementById('statusText');
-        const banner = document.getElementById('apiUnreachableBanner');
-        if (d.status === 'healthy') {
-            if (isDemoMode) {
-                dot.style.background = 'var(--accent-blue)';
-                txt.textContent = 'Connected – v' + (d.config_version || '2.1.0') + ' (Demo Mode)';
-            } else {
-                dot.style.background = 'var(--accent-green)';
-                txt.textContent = 'Connected – v' + d.config_version;
+            try {
+                return await origFetch(resource, init);
+            } catch (_) {
+                return handleDemoRequest(urlStr, method, init);
             }
-            banner.style.display = 'none';
+        };
+
+        // ── Time Formatter ──────────────────────────────────────────────────────────
+        function formatDateTime(timeStr) {
+            if (!timeStr) return '';
+            const cleanStr = String(timeStr).replace('T', ' ');
+            const d = new Date(cleanStr.replace(/-/g, '/'));
+            if (isNaN(d.getTime())) {
+                const parts = cleanStr.split(' ');
+                if (parts.length >= 2) {
+                    const dateParts = parts[0].split('-');
+                    const timeParts = parts[1].split(':');
+                    if (dateParts.length === 3 && timeParts.length >= 2) {
+                        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                        const monIdx = parseInt(dateParts[1], 10) - 1;
+                        const day = parseInt(dateParts[2], 10);
+                        return `${day} ${months[monIdx] || dateParts[1]} ${timeParts[0]}:${timeParts[1]}`;
+                    }
+                }
+                return timeStr.substring(0, 16);
+            }
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const day = d.getDate();
+            const mon = months[d.getMonth()];
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${day} ${mon} ${hh}:${mm}`;
         }
-    } catch (_) {
-        if (!isDemoMode) {
-            enableDemoMode();
-        }
-    }
-}
 
-// ── Preload latest 30 stored passes on first load ───────────────────────────
-async function preloadStoredPasses() {
-    const device = document.getElementById('deviceSelect').value;
-    try {
-        const resp = await fetch(API + `/history/${device}?n=30`);
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const data = await resp.json();
-        const passes = data.passes || [];
-
-        scoredPasses = [];
-        tierCounts = { Normal: 0, Watch: 0, Alert: 0 };
-
-        if (passes.length === 0) {
-            updateTable();
-            updateCards();
-            updateChart();
-            return;
-        }
-
-        passes.forEach(p => {
-            const maxTemp = (p.max_temp !== undefined && p.max_temp !== null)
-                ? Number(p.max_temp)
-                : Math.max(Number(p.max_right_temp || 0), Number(p.max_left_temp || 0));
-
-            const tier = p.combined_tier || 'Normal';
-            scoredPasses.push({
-                time: p.time,
-                maxTemp: maxTemp,
-                aeHealth: Number(p.ae_health || 100),
-                ifHealth: Number(p.if_health || 100),
-                tier: tier,
-                staticStatus: p.static_rule_status || 'OK',
-                staticThreshold: Number(p.static_threshold_degC || 80),
-                tempResid: Number(p.temp_resid_rake || 0),
-                rakeType: p.rake_type || '—',
-                speedImputed: Boolean(p.speed_imputed),
-                suspectFlat: Boolean(p.suspect_flat_sensor),
-                patternAnomaly: Boolean(p.pattern_anomaly),
-                recommendation: p.recommendation || '',
-            });
-
-            tierCounts[tier] = (tierCounts[tier] || 0) + 1;
+        // ── Init ────────────────────────────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', async () => {
+            initMainChart();
+            document.getElementById('deviceSelect').addEventListener('change', onDeviceChange);
+            await checkHealth();
+            await loadInitialData();
         });
 
-        updateCards();
-        updateChart();
-        updateTable();
-    } catch (err) {
-        console.warn('Could not preload stored passes:', err);
-        if (!isDemoMode) {
-            const banner = document.getElementById('apiUnreachableBanner');
-            banner.style.display = 'block';
-        }
-        updateTable();
-    }
-}
-
-// ── Chart ───────────────────────────────────────────────────────────────────
-function initMainChart() {
-    const ctx = document.getElementById('mainChart').getContext('2d');
-    mainChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: [],
-            datasets: [
-                {
-                    label: 'Max Temp (°C)',
-                    data: [],
-                    borderColor: '#4c8bff',
-                    backgroundColor: 'rgba(76,139,255,0.08)',
-                    borderWidth: 2,
-                    pointRadius: 3,
-                    pointBackgroundColor: '#4c8bff',
-                    fill: true,
-                    yAxisID: 'y',
-                    tension: 0.3,
-                },
-                {
-                    label: 'Min Health Index (Driving Tier)',
-                    data: [],
-                    borderColor: '#a78bfa',
-                    borderWidth: 2.5,
-                    pointRadius: 3,
-                    pointBackgroundColor: '#a78bfa',
-                    fill: false,
-                    yAxisID: 'y1',
-                    tension: 0.3,
-                },
-                {
-                    label: 'AE Health Index',
-                    data: [],
-                    borderColor: '#34d399',
-                    borderWidth: 1.8,
-                    pointRadius: 2,
-                    borderDash: [5, 3],
-                    fill: false,
-                    yAxisID: 'y1',
-                    tension: 0.3,
-                },
-                {
-                    label: 'IF Health Index',
-                    data: [],
-                    borderColor: '#38bdf8',
-                    borderWidth: 1.8,
-                    pointRadius: 2,
-                    borderDash: [5, 3],
-                    fill: false,
-                    yAxisID: 'y1',
-                    tension: 0.3,
-                },
-                {
-                    label: 'Watch Threshold (HI ≈ 5)',
-                    data: [],
-                    borderColor: '#fbbf24',
-                    borderWidth: 1.8,
-                    borderDash: [6, 4],
-                    pointRadius: 0,
-                    fill: false,
-                    yAxisID: 'y1',
-                },
-                {
-                    label: 'Alert Threshold (HI ≈ 1)',
-                    data: [],
-                    borderColor: '#f87171',
-                    borderWidth: 1.8,
-                    borderDash: [4, 4],
-                    pointRadius: 0,
-                    fill: false,
-                    yAxisID: 'y1',
-                },
-                {
-                    label: 'Static Rule (°C)',
-                    data: [],
-                    borderColor: '#ff0055',
-                    borderWidth: 2.5,
-                    borderDash: [8, 4],
-                    pointRadius: 0,
-                    fill: false,
-                    yAxisID: 'y',
-                },
-            ],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-                legend: {
-                    labels: { color: '#8b8fa3', font: { size: 11, family: 'Inter' }, usePointStyle: true, pointStyle: 'line' }
-                },
-            },
-            scales: {
-                x: {
-                    ticks: { color: '#5a5e72', font: { size: 10 }, maxRotation: 35, maxTicksLimit: 12 },
-                    grid: { color: 'rgba(45,49,64,0.5)' },
-                },
-                y: {
-                    position: 'left',
-                    title: { display: true, text: 'Temperature (°C)', color: '#8b8fa3', font: { size: 11 } },
-                    ticks: { color: '#5a5e72', font: { size: 10 } },
-                    grid: { color: 'rgba(45,49,64,0.3)' },
-                },
-                y1: {
-                    position: 'right',
-                    title: { display: true, text: 'Health Index (0–100)', color: '#8b8fa3', font: { size: 11 } },
-                    ticks: { color: '#5a5e72', font: { size: 10 } },
-                    grid: { drawOnChartArea: false },
-                    min: 0,
-                    max: 100,
-                },
-            },
-        },
-    });
-}
-
-function updateChart() {
-    const labels = scoredPasses.map(p => formatDateTime(p.time));
-    mainChart.data.labels = labels;
-    mainChart.data.datasets[0].data = scoredPasses.map(p => p.maxTemp);
-    mainChart.data.datasets[1].data = scoredPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
-    mainChart.data.datasets[2].data = scoredPasses.map(p => p.aeHealth);
-    mainChart.data.datasets[3].data = scoredPasses.map(p => p.ifHealth);
-    mainChart.data.datasets[4].data = scoredPasses.map(() => 5);
-    mainChart.data.datasets[5].data = scoredPasses.map(() => 1);
-    mainChart.data.datasets[6].data = scoredPasses.map(p => p.staticThreshold || 80);
-    mainChart.update('none');
-}
-
-// ── Table ───────────────────────────────────────────────────────────────────
-function updateTable() {
-    const tbody = document.getElementById('passesBody');
-    if (!scoredPasses || scoredPasses.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No passes recorded yet for this device. Click &ldquo;Replay Test Passes&rdquo; to score test data.</td></tr>`;
-        return;
-    }
-
-    const recent = scoredPasses.slice(-30).reverse();
-    tbody.innerHTML = recent.map(p => {
-        const tierClass = p.tier === 'Alert' ? 'tier-alert' : p.tier === 'Watch' ? 'tier-watch' : 'tier-normal';
-        const staticClass = p.staticStatus === 'EXCEEDED' ? 'tier-alert' : 'tier-normal';
-        const flags = [];
-        if (p.patternAnomaly) {
-            flags.push('<span class="flag-tag flag-pattern-anomaly" title="pattern anomaly, no thermal rise (not escalated)">⚡ Pattern Anomaly</span>');
-        }
-        if (p.speedImputed) {
-            flags.push('<span class="flag-tag flag-speed" title="Speed was imputed (&gt;130 km/h)">🔧 Speed Imputed</span>');
-        }
-        if (p.suspectFlat) {
-            flags.push('<span class="flag-tag flag-sensor" title="Suspect flat sensor reading (34-36°C)">🌡️ Flat Sensor</span>');
+        async function checkHealth() {
+            try {
+                const resp = await fetch(API + '/health');
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const d = await resp.json();
+                const dot = document.getElementById('statusDot');
+                const txt = document.getElementById('statusText');
+                const banner = document.getElementById('apiUnreachableBanner');
+                if (d.status === 'healthy') {
+                    dot.style.background = isDemoMode ? 'var(--accent-blue)' : 'var(--accent-green)';
+                    txt.textContent = isDemoMode ? 'Connected – Demo Mode' : ('Connected – v' + d.config_version);
+                    banner.style.display = 'none';
+                }
+            } catch (_) {
+                if (!isDemoMode) enableDemoMode();
+            }
         }
 
-        const formattedTime = formatDateTime(p.time);
-        return `<tr>
+        async function loadInitialData() {
+            if (currentDataset === 'june') {
+                document.getElementById('novemberPanels').style.display = 'none';
+                document.getElementById('novFilterControls').style.display = 'none';
+                preloadJuneStoredPasses();
+                fetchAlertsFeed();
+            } else {
+                document.getElementById('novemberPanels').style.display = 'block';
+                document.getElementById('novFilterControls').style.display = 'inline-flex';
+                await loadNovemberMode();
+            }
+        }
+
+        async function onDatasetChange(val) {
+            currentDataset = val;
+            stopReplay();
+            selectedDayFilter = null;
+            if (currentDataset === 'june') {
+                document.getElementById('novemberPanels').style.display = 'none';
+                document.getElementById('novFilterControls').style.display = 'none';
+                document.getElementById('tableTitle').textContent = 'Recent Passes (last 30)';
+                if (document.getElementById('deviceSelect').value === 'all') {
+                    document.getElementById('deviceSelect').value = 'HABD-BGP-1';
+                }
+                preloadJuneStoredPasses();
+                fetchAlertsFeed();
+            } else {
+                document.getElementById('novemberPanels').style.display = 'block';
+                document.getElementById('novFilterControls').style.display = 'inline-flex';
+                document.getElementById('tableTitle').textContent = 'November Out-of-Time Passes';
+                document.getElementById('deviceSelect').value = 'all';
+                document.getElementById('novWeekSelect').value = 'all';
+                await loadNovemberMode();
+            }
+        }
+
+        // ── June Data Loading ───────────────────────────────────────────────────────
+        async function preloadJuneStoredPasses() {
+            const device = document.getElementById('deviceSelect').value;
+            try {
+                const resp = await fetch(API + `/history/${device}?n=30`);
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const data = await resp.json();
+                const passes = data.passes || [];
+
+                scoredPasses = [];
+                tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+
+                passes.forEach(p => {
+                    const maxTemp = (p.max_temp !== undefined && p.max_temp !== null)
+                        ? Number(p.max_temp)
+                        : Math.max(Number(p.max_right_temp || 0), Number(p.max_left_temp || 0));
+                    const tier = p.combined_tier || 'Normal';
+                    scoredPasses.push({
+                        time: p.time,
+                        device: device,
+                        trainNo: p.train_no || '—',
+                        dir: p.direction || p.train_dir || '—',
+                        maxTemp: maxTemp,
+                        maxRight: Number(p.max_right_temp || maxTemp),
+                        maxLeft: Number(p.max_left_temp || maxTemp),
+                        maxDiff: Number(p.max_diff_temp || 0),
+                        aeHealth: Number(p.ae_health || 100),
+                        aeScore: Number(p.ae_score || 0),
+                        ifHealth: Number(p.if_health || 100),
+                        ifScore: Number(p.if_score || 0),
+                        tier: tier,
+                        staticStatus: p.static_rule_status || 'OK',
+                        staticThreshold: Number(p.static_threshold_degC || 80),
+                        tempResid: Number(p.temp_resid_rake || 0),
+                        rakeType: p.rake_type || '—',
+                        speedImputed: Boolean(p.speed_imputed),
+                        suspectFlat: Boolean(p.suspect_flat_sensor),
+                        patternAnomaly: Boolean(p.pattern_anomaly),
+                        recommendation: p.recommendation || '',
+                        remarks: p.remarks || '',
+                    });
+                    tierCounts[tier] = (tierCounts[tier] || 0) + 1;
+                    if (p.pattern_anomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
+                });
+
+                updateCards();
+                updateChart();
+                renderFilteredTable();
+            } catch (err) {
+                console.warn('Could not preload June passes:', err);
+            }
+        }
+
+        // ── November Data Loading ───────────────────────────────────────────────────
+        async function loadNovemberMode() {
+            try {
+                // 1. Overview
+                const ovResp = await origFetch('demo/nov/overview.json');
+                const overview = await ovResp.json();
+
+                document.getElementById('cardTotal').textContent = overview.total_passes;
+                document.getElementById('cardTotalSub').textContent = '1 Oct – 13 Nov (43.5d)';
+                document.getElementById('cardNormal').textContent = overview.tier_counts.normal;
+                document.getElementById('cardWatch').textContent = overview.tier_counts.watch;
+                document.getElementById('cardWatchSub').textContent = `${overview.rates.watch_rate_pct}% [${overview.rates.watch_ci_95[0]}, ${overview.rates.watch_ci_95[1]}%]`;
+                document.getElementById('cardAlert').textContent = overview.tier_counts.alert;
+                document.getElementById('cardAlertSub').textContent = `${overview.rates.alert_rate_pct}% [${overview.rates.alert_ci_95[0]}, ${overview.rates.alert_ci_95[1]}%]`;
+                document.getElementById('cardPattern').textContent = `${overview.pattern_anomalies.count} (${overview.pattern_anomalies.share_pct}%)`;
+
+                // Render Daily Strip
+                renderDailyStrip(overview.daily_strip);
+
+                // Render Weekly Table
+                renderNovWeeklyTable(overview.per_week);
+                if (document.getElementById('novStaticRuleNote') && overview.static_exceeded) {
+                    document.getElementById('novStaticRuleNote').textContent = `Static HABD rule: ${overview.static_exceeded.alarm_thresholds} — ${overview.static_exceeded.count} exceeded.`;
+                }
+
+                // 2. Inspected Event Card
+                const ievResp = await origFetch('demo/nov/inspected_event.json');
+                const iev = await ievResp.json();
+                document.getElementById('ievTrain').textContent = iev.train_no;
+                document.getElementById('ievTimeDev').textContent = `${iev.time} • ${iev.device_id}`;
+                document.getElementById('ievRakeDir').textContent = `${iev.rake_group} (${iev.rake_type}) • ${iev.direction}`;
+                document.getElementById('ievFormation').textContent = `${iev.speed_kmh} km/h • ${iev.coach_count} coaches / ${iev.axle_count} axles (Rake ${iev.rake_type})`;
+                document.getElementById('ievMaxRight').textContent = `${iev.max_right_temp_degC.toFixed(2)} °C`;
+                document.getElementById('ievMaxLeft').textContent = `${iev.max_left_temp_degC.toFixed(2)} °C`;
+                document.getElementById('ievMaxDiff').textContent = `${iev.max_diff_temp_degC.toFixed(2)} °C`;
+                document.getElementById('ievResidual').textContent = `+${iev.residual_degC.toFixed(2)} °C`;
+                if (document.getElementById('ievAeHealth')) {
+                    document.getElementById('ievAeHealth').textContent = `${iev.ae_health.toFixed(1)} / 100 (${iev.ae_tier})`;
+                }
+                if (document.getElementById('ievIfHealth')) {
+                    document.getElementById('ievIfHealth').textContent = `${iev.if_health.toFixed(2)} / 100 (${iev.if_tier})`;
+                }
+                if (document.getElementById('ievHiScale')) {
+                    document.getElementById('ievHiScale').textContent = iev.health_index_scale || 'Health Index = 100 x (1 - share of clean training passes scoring at or below this pass). Watch at about 5 (95th percentile of clean scores), Alert at about 1 (99th percentile).';
+                }
+                document.getElementById('ievStatic').textContent = iev.static_status;
+                document.getElementById('ievRemark').innerHTML = `&ldquo;${iev.staff_remark}&rdquo;`;
+                document.getElementById('ievCaveat').textContent = iev.context_and_caveat;
+
+                // 3. Data Quality Panel
+                const dqResp = await origFetch('demo/nov/data_quality.json');
+                const dq = await dqResp.json();
+                document.getElementById('dqDuplicates').textContent = dq.duplicates_dropped;
+                document.getElementById('dqSpeed').textContent = `${dq.speed_replaced} (${dq.speed_breakdown.june} June, ${dq.speed_breakdown.november} Nov)`;
+                document.getElementById('dqFlat').textContent = dq.flat_sensor_flags.summary || `${dq.flat_sensor_flags.june} June, ${dq.flat_sensor_flags.november} November, ${dq.flat_sensor_flags.excluded_from_fitting} excluded from fitting in the retrain experiment`;
+                document.getElementById('dqGap').textContent = `${dq.bgp2_gap.duration_hours}h on ${dq.bgp2_gap.date}`;
+                document.getElementById('dqUnseenRakes').textContent = `${dq.unseen_rake_codes.codes.join(', ')} (${dq.unseen_rake_codes.total_unseen_passes} passes, mapped to FREIGHT_OTHER)`;
+
+                // 4. Calibration Agreement Panel
+                const calResp = await origFetch('demo/nov/calibration_agreement.json');
+                const cal = await calResp.json();
+                const win = cal.window_2026_10_01_to_2026_11_13;
+                const hwh = cal.sheet_hwh;
+                if (document.getElementById('calWindowStat')) {
+                    document.getElementById('calWindowStat').textContent = `Mean ${win.mean_dev_degC.toFixed(2)} °C • Std ${win.std_dev_degC.toFixed(2)} °C`;
+                    document.getElementById('calWindowSub').textContent = `Median ${win.median_dev_degC.toFixed(2)} °C • p5/p95: ${win.p5_degC.toFixed(1)} to +${win.p95_degC.toFixed(1)} °C • |dev|>5°C: ${win.share_abs_gt_5_pct.toFixed(2)}%`;
+                }
+                if (document.getElementById('calHwhStat')) {
+                    document.getElementById('calHwhStat').textContent = `Mean ${hwh.mean_dev_degC.toFixed(2)} °C • Std ${hwh.std_dev_degC.toFixed(2)} °C`;
+                    document.getElementById('calHwhSub').textContent = `Median ${hwh.median_dev_degC.toFixed(2)} °C • p5/p95: ${hwh.p5_degC.toFixed(1)} to +${hwh.p95_degC.toFixed(1)} °C • |dev|>5°C: ${hwh.share_abs_gt_5_pct.toFixed(2)}%`;
+                }
+                document.getElementById('calCaveat').textContent = cal.caveat;
+                if (document.getElementById('calHistNote') && cal.histogram_note) {
+                    document.getElementById('calHistNote').textContent = cal.histogram_note;
+                }
+                if (document.getElementById('calPopHeading') && cal.population) {
+                    document.getElementById('calPopHeading').textContent = `Deviation Distribution (HABD − Manual Infrared) — ${cal.population} (N = ${Number(cal.population_n || 127906).toLocaleString('en-US')})`;
+                }
+
+                renderCalibrationHistogram(cal.histogram);
+
+                // 5. Load default pass chunk for selected device & week
+                await loadNovPasses();
+            } catch (err) {
+                console.error('Failed to load November mode:', err);
+            }
+        }
+
+        function renderDailyStrip(dailyStrip) {
+            const container = document.getElementById('dailyStripScroll');
+            container.innerHTML = dailyStrip.map(d => {
+                const hasAlert = d.alert_count > 0;
+                const hasWatch = d.watch_count > 0;
+                const tierClass = hasAlert ? 'tier-alert' : (hasWatch ? 'tier-watch' : 'tier-normal');
+                const pillClass = hasAlert ? 'pill-alert' : (hasWatch ? 'pill-watch' : 'pill-normal');
+                const tierLabel = hasAlert ? `${d.alert_count} Alert` : (hasWatch ? `${d.watch_count} Watch` : 'Normal');
+                const isAct = (selectedDayFilter === d.date) ? ' active' : '';
+
+                return `
+        <div class="day-cell ${tierClass}${isAct}" onclick="filterByDay('${d.date}')" title="${d.date}: ${d.total_passes} passes, min HI ${d.min_health}, ${d.alert_count} Alerts, ${d.watch_count} Watches, ${d.pattern_anomaly_count} Pattern Anomalies">
+            <div class="day-date">${d.day_label}</div>
+            <div><span class="day-tier-pill ${pillClass}">${tierLabel}</span></div>
+            <div class="day-meta-text"><span class="day-meta-label">min HI, ungated:</span> ${d.min_health.toFixed(1)}</div>
+            <div class="day-meta-text"><span class="day-meta-label">pattern:</span> ${d.pattern_anomaly_count}</div>
+            <div class="day-meta-text" style="font-size:0.65rem;color:#5a5e72;">${d.total_passes} passes</div>
+        </div>`;
+            }).join('');
+        }
+
+        function renderNovWeeklyTable(perWeek) {
+            const tbody = document.getElementById('novWeeklyBody');
+            tbody.innerHTML = perWeek.map(w => `
+        <tr>
+            <td style="font-weight:600;">Week ${w.week}</td>
+            <td style="color:var(--text-secondary);">${w.date_range}</td>
+            <td><strong>${w.total_passes}</strong></td>
+            <td>${w.device_counts['HABD-BGP-1']}</td>
+            <td>${w.device_counts['HABD-BGP-2']}</td>
+            <td>${w.device_counts['HABD-BHLE-1']}</td>
+            <td class="tier-normal">${w.tiers.normal}</td>
+            <td class="tier-watch">${w.tiers.watch}</td>
+            <td class="tier-alert">${w.tiers.alert}</td>
+            <td style="color:var(--accent-purple);font-weight:600;">${w.pattern_anomalies}</td>
+        </tr>
+    `).join('');
+        }
+
+        function renderCalibrationHistogram(bins) {
+            if (!bins || bins.length === 0) return;
+            const ctx = document.getElementById('calHistChart').getContext('2d');
+            if (calHistChart) calHistChart.destroy();
+
+            const labels = bins.map(b => b.bin);
+            const data = bins.map(b => b.count);
+
+            calHistChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Axle Deviation Count (HABD - Manual)',
+                        data: data,
+                        backgroundColor: labels.map((l, i) => (i === 0 || i === labels.length - 1) ? 'rgba(248, 113, 113, 0.85)' : 'rgba(76, 139, 255, 0.65)'),
+                        borderColor: labels.map((l, i) => (i === 0 || i === labels.length - 1) ? '#f87171' : '#4c8bff'),
+                        borderWidth: 1,
+                        minBarLength: 3,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (ctx) => `Deviation Bin: ${ctx[0].label} °C`,
+                                label: (ctx) => `Count: ${ctx.parsed.y} axles`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#5a5e72',
+                                font: { size: 9 },
+                                autoSkip: false,
+                                maxRotation: 50,
+                                callback: function(val, index, ticks) {
+                                    if (index === 0 || index === ticks.length - 1 || (index % 3 === 0 && index < ticks.length - 2)) {
+                                        return this.getLabelForValue(val);
+                                    }
+                                    return '';
+                                }
+                            },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: { color: '#5a5e72', font: { size: 9 } },
+                            grid: { color: 'rgba(45,49,64,0.3)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadNovPasses() {
+            const dev = document.getElementById('deviceSelect').value;
+            const weekVal = document.getElementById('novWeekSelect').value;
+            const devicesToLoad = dev === 'all' ? ['HABD-BGP-1', 'HABD-BGP-2', 'HABD-BHLE-1'] : [dev];
+            const weeksToLoad = weekVal === 'all' ? [40, 41, 42, 43, 44, 45, 46] : [parseInt(weekVal, 10)];
+
+            let allPasses = [];
+            for (const d of devicesToLoad) {
+                for (const wk of weeksToLoad) {
+                    const cacheKey = `${d}_${wk}`;
+                    if (!novPassesCache[cacheKey]) {
+                        try {
+                            const resp = await origFetch(`demo/nov/passes_${d}_week${wk}.json`);
+                            novPassesCache[cacheKey] = await resp.json();
+                        } catch (err) {
+                            console.warn(`Could not load passes for ${cacheKey}:`, err);
+                            novPassesCache[cacheKey] = [];
+                        }
+                    }
+                    allPasses = allPasses.concat(novPassesCache[cacheKey]);
+                }
+            }
+
+            allPasses.sort((a, b) => new Date(a.time) - new Date(b.time));
+
+            scoredPasses = allPasses.map(p => ({
+                time: p.time,
+                device: p.device_id,
+                trainNo: p.train_no || '—',
+                dir: p.direction || '—',
+                speedKmh: p.speed_kmh,
+                coachCount: p.coach_count,
+                axleCount: p.axle_count,
+                maxTemp: p.max_temp,
+                maxRight: p.max_right_temp,
+                maxLeft: p.max_left_temp,
+                maxDiff: p.max_diff_temp,
+                tempResid: p.residual,
+                aeHealth: p.ae_health,
+                aeScore: p.ae_score,
+                aeTier: p.ae_tier,
+                ifHealth: p.if_health,
+                ifScore: p.if_score,
+                ifTier: p.if_tier,
+                tier: p.combined_tier,
+                staticStatus: p.static_exceeded ? 'EXCEEDED' : 'OK',
+                staticThreshold: (p.rake_group === 'BCN_FAMILY' || p.rake_group === 'FREIGHT_OTHER') ? 90 : 80,
+                patternAnomaly: Boolean(p.pattern_anomaly),
+                rakeType: p.rake_group || '—',
+                remarks: p.remarks || '',
+                recommendation: p.combined_tier === 'Alert'
+                    ? "Recommend TxR inspection of this train's axle boxes at the next opportunity (check the hotter side first). This prototype supports, and does not replace, the static HABD alarm rules."
+                    : (p.combined_tier === 'Watch'
+                        ? "Flag for attention. Compare with this device's previous passes and re-check on the next pass."
+                        : (p.pattern_anomaly
+                            ? "Unusual pattern without a temperature rise of 5 degC or more over baseline. Check data quality (sensor or speed reading)."
+                            : "No action. Continue routine monitoring.")),
+            }));
+
+            tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+            scoredPasses.forEach(p => {
+                tierCounts[p.tier] = (tierCounts[p.tier] || 0) + 1;
+                if (p.patternAnomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
+            });
+
+            updateChart();
+            renderFilteredTable();
+        }
+
+        function onNovWeekChange() {
+            stopReplay();
+            loadNovPasses();
+        }
+
+        let selectedDayFilter = null;
+
+        function filterByDay(dateStr) {
+            if (selectedDayFilter === dateStr) {
+                selectedDayFilter = null;
+                document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
+            } else {
+                selectedDayFilter = dateStr;
+                document.querySelectorAll('.day-cell').forEach(c => {
+                    const oc = c.getAttribute('onclick') || '';
+                    if (oc.includes(dateStr)) c.classList.add('active');
+                    else c.classList.remove('active');
+                });
+            }
+            renderFilteredTable();
+        }
+
+        function clearDayFilter() {
+            selectedDayFilter = null;
+            document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
+            renderFilteredTable();
+        }
+
+        function clearWeekFilter() {
+            document.getElementById('novWeekSelect').value = 'all';
+            onNovWeekChange();
+        }
+
+        function clearDeviceFilter() {
+            document.getElementById('deviceSelect').value = 'all';
+            onDeviceChange();
+        }
+
+        function updateFilterChips() {
+            const bar = document.getElementById('filterChipsBar');
+            if (!bar) return;
+            const chips = [];
+            if (selectedDayFilter) {
+                chips.push(`<span class="filter-chip">Day: ${selectedDayFilter} <button type="button" onclick="clearDayFilter()" title="Clear day filter">✕</button></span>`);
+            }
+            const weekVal = document.getElementById('novWeekSelect') ? document.getElementById('novWeekSelect').value : 'all';
+            if (currentDataset === 'november' && weekVal && weekVal !== 'all') {
+                chips.push(`<span class="filter-chip">Week: ${weekVal} <button type="button" onclick="clearWeekFilter()" title="Clear week filter">✕</button></span>`);
+            }
+            const devVal = document.getElementById('deviceSelect') ? document.getElementById('deviceSelect').value : 'all';
+            if (currentDataset === 'november' && devVal && devVal !== 'all') {
+                chips.push(`<span class="filter-chip">Device: ${devVal} <button type="button" onclick="clearDeviceFilter()" title="Clear device filter">✕</button></span>`);
+            }
+            bar.innerHTML = chips.join('');
+        }
+
+        // ── Chart ───────────────────────────────────────────────────────────────────
+        function initMainChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            mainChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Max Temp (°C)',
+                            data: [],
+                            borderColor: '#4c8bff',
+                            backgroundColor: 'rgba(76,139,255,0.08)',
+                            borderWidth: 2,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#4c8bff',
+                            fill: true,
+                            yAxisID: 'y',
+                            tension: 0.2,
+                        },
+                        {
+                            label: 'Min Health Index (Driving)',
+                            data: [],
+                            borderColor: '#a78bfa',
+                            borderWidth: 2.2,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#a78bfa',
+                            fill: false,
+                            yAxisID: 'y1',
+                            tension: 0.2,
+                        },
+                        {
+                            label: 'AE Health Index',
+                            data: [],
+                            borderColor: '#34d399',
+                            borderWidth: 1.6,
+                            pointRadius: 2,
+                            borderDash: [5, 3],
+                            fill: false,
+                            yAxisID: 'y1',
+                            tension: 0.2,
+                        },
+                        {
+                            label: 'IF Health Index',
+                            data: [],
+                            borderColor: '#38bdf8',
+                            borderWidth: 1.6,
+                            pointRadius: 2,
+                            borderDash: [5, 3],
+                            fill: false,
+                            yAxisID: 'y1',
+                            tension: 0.2,
+                        },
+                        {
+                            label: 'Watch Threshold (HI ≈ 5)',
+                            data: [],
+                            borderColor: '#fbbf24',
+                            borderWidth: 1.8,
+                            borderDash: [6, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            yAxisID: 'y1',
+                        },
+                        {
+                            label: 'Alert Threshold (HI ≈ 1)',
+                            data: [],
+                            borderColor: '#f87171',
+                            borderWidth: 1.8,
+                            borderDash: [4, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            yAxisID: 'y1',
+                        },
+                        {
+                            label: 'Static Limit (°C)',
+                            data: [],
+                            borderColor: '#ff0055',
+                            borderWidth: 2.2,
+                            borderDash: [8, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            yAxisID: 'y',
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#8b8fa3', font: { size: 11, family: 'Inter' }, usePointStyle: true, pointStyle: 'line' }
+                        },
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#5a5e72', font: { size: 10 }, maxRotation: 35, maxTicksLimit: 12 },
+                            grid: { color: 'rgba(45,49,64,0.5)' },
+                        },
+                        y: {
+                            position: 'left',
+                            title: { display: true, text: 'Temperature (°C)', color: '#8b8fa3', font: { size: 11 } },
+                            ticks: { color: '#5a5e72', font: { size: 10 } },
+                            grid: { color: 'rgba(45,49,64,0.3)' },
+                        },
+                        y1: {
+                            position: 'right',
+                            title: { display: true, text: 'Health Index (0–100)', color: '#8b8fa3', font: { size: 11 } },
+                            ticks: { color: '#5a5e72', font: { size: 10 } },
+                            grid: { drawOnChartArea: false },
+                            min: 0,
+                            max: 100,
+                        },
+                    },
+                },
+            });
+        }
+
+        function updateChart() {
+            const labels = scoredPasses.map(p => formatDateTime(p.time));
+            mainChart.data.labels = labels;
+            mainChart.data.datasets[0].data = scoredPasses.map(p => p.maxTemp);
+            mainChart.data.datasets[1].data = scoredPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
+            mainChart.data.datasets[2].data = scoredPasses.map(p => p.aeHealth);
+            mainChart.data.datasets[3].data = scoredPasses.map(p => p.ifHealth);
+            mainChart.data.datasets[4].data = scoredPasses.map(() => 5);
+            mainChart.data.datasets[5].data = scoredPasses.map(() => 1);
+            mainChart.data.datasets[6].data = scoredPasses.map(p => p.staticThreshold || 80);
+            mainChart.update('none');
+        }
+
+        // ── Table Filtering & Sorting ───────────────────────────────────────────────
+        function renderFilteredTable() {
+            updateFilterChips();
+            const filterTier = document.getElementById('filterTier').value;
+            const filterRake = document.getElementById('filterRake').value;
+            const filterDir = document.getElementById('filterDir').value;
+
+            let filtered = scoredPasses.filter(p => {
+                if (selectedDayFilter && !p.time.startsWith(selectedDayFilter)) return false;
+                if (filterTier === 'Alert' && p.tier !== 'Alert') return false;
+                if (filterTier === 'Watch' && p.tier !== 'Watch') return false;
+                if (filterTier === 'Normal' && p.tier !== 'Normal') return false;
+                if (filterTier === 'Pattern' && !p.patternAnomaly) return false;
+
+                if (filterRake !== 'all' && p.rakeType !== filterRake) return false;
+                if (filterDir !== 'all' && p.dir !== filterDir) return false;
+
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                let valA = a[sortColumn];
+                let valB = b[sortColumn];
+                if (typeof valA === 'string') valA = valA.toLowerCase();
+                if (typeof valB === 'string') valB = valB.toLowerCase();
+                if (valA < valB) return sortAsc ? -1 : 1;
+                if (valA > valB) return sortAsc ? 1 : -1;
+                return 0;
+            });
+
+            renderCustomPassesTable(filtered);
+        }
+
+        function sortTable(col) {
+            if (sortColumn === col) {
+                sortAsc = !sortAsc;
+            } else {
+                sortColumn = col;
+                sortAsc = true;
+            }
+            renderFilteredTable();
+        }
+
+        function renderCustomPassesTable(passesList) {
+            const tbody = document.getElementById('passesBody');
+            if (!passesList || passesList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No passes matched the selected filters.</td></tr>`;
+                return;
+            }
+
+            const displayList = currentDataset === 'june' ? passesList.slice(-30).reverse() : passesList.slice(0, 100);
+
+            tbody.innerHTML = displayList.map((p, idx) => {
+                const tierClass = p.tier === 'Alert' ? 'tier-alert' : p.tier === 'Watch' ? 'tier-watch' : 'tier-normal';
+                const staticClass = p.staticStatus === 'EXCEEDED' ? 'tier-alert' : 'tier-normal';
+                const flags = [];
+                if (p.patternAnomaly) {
+                    flags.push('<span class="flag-tag flag-pattern-anomaly" title="pattern anomaly, no thermal rise (not escalated)">⚡ Pattern</span>');
+                }
+                if (p.speedImputed) {
+                    flags.push('<span class="flag-tag flag-speed" title="Speed imputed">🔧 Speed</span>');
+                }
+                if (p.suspectFlat) {
+                    flags.push('<span class="flag-tag flag-sensor" title="Flat sensor reading">🌡️ Flat</span>');
+                }
+
+                const formattedTime = formatDateTime(p.time);
+                const passJson = encodeURIComponent(JSON.stringify(p));
+
+                return `<tr onclick="openDetailModal('${passJson}')">
             <td title="${p.time}">${formattedTime}</td>
             <td>${p.rakeType || '—'}</td>
+            <td>${p.dir || '—'}</td>
             <td>${p.maxTemp.toFixed(1)}</td>
-            <td>${p.tempResid.toFixed(2)} °C</td>
+            <td>${p.tempResid !== undefined ? p.tempResid.toFixed(2) + ' °C' : '—'}</td>
             <td><span class="${tierClass}">${p.tier}</span></td>
             <td><span class="${staticClass}">${p.staticStatus} (${p.staticThreshold}°C)</span></td>
             <td>${flags.join(' ') || '—'}</td>
             <td class="rec-cell" title="${p.recommendation || ''}">${p.recommendation || '—'}</td>
         </tr>`;
-    }).join('');
-}
-
-function updateCards() {
-    const total = scoredPasses.length;
-    document.getElementById('cardTotal').textContent = total;
-    document.getElementById('cardNormal').textContent = tierCounts.Normal;
-    document.getElementById('cardWatch').textContent = tierCounts.Watch;
-    document.getElementById('cardAlert').textContent = tierCounts.Alert;
-}
-
-// ── Alerts Feed (/alerts) ───────────────────────────────────────────────────
-async function fetchAlertsFeed() {
-    const container = document.getElementById('alertsList');
-    try {
-        const resp = await fetch(API + '/alerts?limit=50');
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const data = await resp.json();
-        const alerts = data.alerts || [];
-
-        if (alerts.length === 0) {
-            container.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:14px;text-align:center;">No alerts recorded in database yet.</div>`;
-            return;
+            }).join('');
         }
 
-        container.innerHTML = alerts.map(a => {
-            const isAlert = a.event_type === 'Alert' || a.tier === 'Alert';
-            const isWatch = a.event_type === 'Watch' || a.tier === 'Watch';
-            const isPattern = a.event_type === 'pattern-anomaly';
+        function updateCards() {
+            const total = scoredPasses.length;
+            document.getElementById('cardTotal').textContent = total;
+            document.getElementById('cardNormal').textContent = tierCounts.Normal || 0;
+            document.getElementById('cardWatch').textContent = tierCounts.Watch || 0;
+            document.getElementById('cardAlert').textContent = tierCounts.Alert || 0;
+            document.getElementById('cardPattern').textContent = tierCounts.Pattern || 0;
+        }
 
-            const borderClass = isAlert ? 'alert-border-alert' : isWatch ? 'alert-border-watch' : 'alert-border-pattern';
-            const badgeClass = isAlert ? 'alert' : isWatch ? 'watch' : 'pattern';
-            const badgeText = isPattern ? 'Pattern Anomaly' : a.event_type;
+        // ── Detail Modal ────────────────────────────────────────────────────────────
+        function openDetailModal(encodedJson) {
+            const p = JSON.parse(decodeURIComponent(encodedJson));
+            document.getElementById('modalTitle').textContent = `Pass Inspection: ${p.device} @ ${p.time}`;
 
-            return `
+            const gateResult = (p.tempResid >= 5.0)
+                ? `<span style="color:var(--accent-red);font-weight:600;">Triggered (&Delta;T = ${p.tempResid.toFixed(2)} °C &ge; 5.0 °C)</span>`
+                : `<span style="color:var(--accent-purple);font-weight:600;">Blocked by 5 °C Gate (&Delta;T = ${p.tempResid.toFixed(2)} °C &lt; 5.0 °C)</span>`;
+
+            const gridHtml = `
+        <div class="event-field">
+            <div class="event-field-label">Timestamp &amp; Device</div>
+            <div class="event-field-value">${p.time} &bull; ${p.device}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Train &amp; Direction</div>
+            <div class="event-field-value">${p.trainNo} &bull; ${p.dir}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Rake Group</div>
+            <div class="event-field-value">${p.rakeType}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Max Right Temp</div>
+            <div class="event-field-value">${p.maxRight ? p.maxRight.toFixed(1) + ' °C' : '—'}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Max Left Temp</div>
+            <div class="event-field-value">${p.maxLeft ? p.maxLeft.toFixed(1) + ' °C' : '—'}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Axle Diff Temp</div>
+            <div class="event-field-value">${p.maxDiff ? p.maxDiff.toFixed(1) + ' °C' : '—'}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Baseline Residual</div>
+            <div class="event-field-value">${p.tempResid !== undefined ? p.tempResid.toFixed(2) + ' °C' : '—'}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">5 °C Gate Result</div>
+            <div class="event-field-value">${gateResult}</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Autoencoder Tier</div>
+            <div class="event-field-value">${p.aeTier || 'Normal'} (HI: ${p.aeHealth.toFixed(1)})</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Isolation Forest Tier</div>
+            <div class="event-field-value">${p.ifTier || 'Normal'} (HI: ${p.ifHealth.toFixed(1)})</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Static Rule Status</div>
+            <div class="event-field-value">${p.staticStatus} (${p.staticThreshold}°C limit)</div>
+        </div>
+        <div class="event-field">
+            <div class="event-field-label">Combined Operational Tier</div>
+            <div class="event-field-value"><strong class="${p.tier === 'Alert' ? 'tier-alert' : p.tier === 'Watch' ? 'tier-watch' : 'tier-normal'}">${p.tier}</strong></div>
+        </div>
+    `;
+
+            document.getElementById('modalGrid').innerHTML = gridHtml;
+
+            const rBox = document.getElementById('modalRemarkBox');
+            if (p.remarks && p.remarks.trim()) {
+                rBox.style.display = 'block';
+                document.getElementById('modalRemarkText').textContent = p.remarks;
+            } else {
+                rBox.style.display = 'none';
+            }
+
+            document.getElementById('detailModal').classList.add('active');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+        }
+
+        // ── Alerts Feed ─────────────────────────────────────────────────────────────
+        async function fetchAlertsFeed() {
+            const container = document.getElementById('alertsList');
+            try {
+                const resp = await fetch(API + '/alerts?limit=50');
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const data = await resp.json();
+                const alerts = data.alerts || [];
+
+                if (alerts.length === 0) {
+                    container.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:14px;text-align:center;">No alerts recorded in database yet.</div>`;
+                    return;
+                }
+
+                container.innerHTML = alerts.map(a => {
+                    const isAlert = a.event_type === 'Alert' || a.tier === 'Alert';
+                    const isWatch = a.event_type === 'Watch' || a.tier === 'Watch';
+                    const isPattern = a.event_type === 'pattern-anomaly';
+
+                    const borderClass = isAlert ? 'alert-border-alert' : isWatch ? 'alert-border-watch' : 'alert-border-pattern';
+                    const badgeClass = isAlert ? 'alert' : isWatch ? 'watch' : 'pattern';
+                    const badgeText = isPattern ? 'Pattern Anomaly' : a.event_type;
+
+                    return `
             <div class="alert-card ${borderClass}">
                 <div class="alert-top">
                     <div>
@@ -1170,255 +2557,296 @@ async function fetchAlertsFeed() {
                 <div class="alert-reason">${a.reason}</div>
                 <div class="alert-rec">💡 <strong>Action:</strong> ${a.recommendation}</div>
             </div>`;
-        }).join('');
-    } catch (err) {
-        container.innerHTML = `<div style="font-size:0.82rem;color:var(--accent-red);padding:10px;">Failed to load alerts feed.</div>`;
-    }
-}
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<div style="font-size:0.82rem;color:var(--accent-red);padding:10px;">Failed to load alerts feed.</div>`;
+            }
+        }
 
-// ── Replay ──────────────────────────────────────────────────────────────────
-async function onDeviceChange() {
-    stopReplay();
-    preloadStoredPasses();
-}
-
-async function startReplay() {
-    const device = document.getElementById('deviceSelect').value;
-    replayRunning = true;
-    document.getElementById('replayBtn').disabled = true;
-    document.getElementById('stopBtn').disabled = false;
-    document.getElementById('replayStatus').textContent = 'Loading test passes...';
-
-    scoredPasses = [];
-    tierCounts = { Normal: 0, Watch: 0, Alert: 0 };
-
-    try {
-        const resp = await fetch(API + `/replay/${device}?n=120`);
-        const data = await resp.json();
-        const passes = data.passes || [];
-
-        if (passes.length === 0) {
-            document.getElementById('replayStatus').textContent = 'No test passes found.';
+        // ── Replay ──────────────────────────────────────────────────────────────────
+        async function onDeviceChange() {
             stopReplay();
-            return;
+            if (currentDataset === 'june') {
+                preloadJuneStoredPasses();
+            } else {
+                loadNovPasses();
+            }
         }
 
-        document.getElementById('replayStatus').textContent = `Replaying ${passes.length} passes...`;
-        await replayPasses(passes, 0);
-    } catch (err) {
-        document.getElementById('replayStatus').textContent = 'Error: ' + err.message;
-        stopReplay();
-    }
-}
+        async function startReplay() {
+            const device = document.getElementById('deviceSelect').value;
+            replayRunning = true;
+            document.getElementById('replayBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('replayStatus').textContent = 'Loading replay passes...';
 
-async function replayPasses(passes, idx) {
-    if (!replayRunning || idx >= passes.length) {
-        document.getElementById('replayStatus').textContent = `Done: ${idx} passes scored.`;
-        stopReplay();
-        fetchAlertsFeed();
-        return;
-    }
-
-    const p = passes[idx];
-    try {
-        const resp = await fetch(API + '/score', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                'DeviceID': p.DeviceID,
-                'Time': p.Time,
-                'Train Dir': p['Train Dir'],
-                'Rake Type': p['Rake Type'],
-                'Coach Count': p['Coach Count'],
-                'Axle Count': p['Axle Count'],
-                'Max Right Temp': p['Max Right Temp'],
-                'Max Left Temp': p['Max Left Temp'],
-                'Max Diff Temp': p['Max Diff Temp'],
-                'Avg Speed': p['Avg Speed'],
-            }),
-        });
-        const result = await resp.json();
-
-        scoredPasses.push({
-            time: p.Time,
-            maxTemp: Math.max(Number(p['Max Left Temp']), Number(p['Max Right Temp'])),
-            aeHealth: Number(result.ae_health),
-            ifHealth: Number(result.if_health),
-            tier: result.combined_tier,
-            staticStatus: result.static_rule_status,
-            staticThreshold: Number(result.static_threshold_degC),
-            tempResid: Number(result.Temp_Resid_Rake),
-            rakeType: p['Rake Type'],
-            speedImputed: result.Speed_Imputed === 1,
-            suspectFlat: result.Suspect_Flat_Sensor === 1,
-            patternAnomaly: Boolean(result.pattern_anomaly),
-            recommendation: result.recommendation || '',
-        });
-
-        tierCounts[result.combined_tier] = (tierCounts[result.combined_tier] || 0) + 1;
-        updateCards();
-        updateChart();
-        updateTable();
-
-        document.getElementById('replayStatus').textContent = `Pass ${idx + 1}/${passes.length}`;
-    } catch (err) {
-        console.error('Score error:', err);
-    }
-
-    replayTimeout = setTimeout(() => replayPasses(passes, idx + 1), 150);
-}
-
-function stopReplay() {
-    replayRunning = false;
-    if (replayTimeout) clearTimeout(replayTimeout);
-    document.getElementById('replayBtn').disabled = false;
-    document.getElementById('stopBtn').disabled = true;
-}
-
-// ── Simulation ──────────────────────────────────────────────────────────────
-async function runSimulation() {
-    const device = document.getElementById('simDevice').value;
-    const side = document.getElementById('simSide').value;
-    const mag = parseFloat(document.getElementById('simMag').value);
-    const len = parseInt(document.getElementById('simLen').value);
-
-    const resultsDiv = document.getElementById('simResults');
-    const summaryDiv = document.getElementById('simSummary');
-    resultsDiv.classList.remove('visible');
-
-    try {
-        const resp = await fetch(API + `/simulate_fault?device_id=${device}&side=${side}&ramp_magnitude=${mag}&ramp_length=${len}`, {
-            method: 'POST',
-        });
-        if (!resp.ok) {
-            summaryDiv.textContent = 'Error: ' + (await resp.text());
-            resultsDiv.classList.add('visible');
-            return;
-        }
-        const data = await resp.json();
-        const passes = data.passes || [];
-
-        const mAlert = (data.ae_first_alert_pass !== undefined && data.ae_first_alert_pass !== null)
-            ? data.ae_first_alert_pass
-            : data.model_first_alert_pass;
-        const sAlert = data.static_first_alert_pass;
-
-        const simSideTemps = passes.map(p =>
-            p.injected_side_simulated_temp !== undefined ? p.injected_side_simulated_temp : p.max_temp_degC
-        );
-        const origSideTemps = passes.map(p =>
-            p.injected_side_original_temp !== undefined ? p.injected_side_original_temp : p.original_max_temp_degC
-        );
-
-        const pointRadii = passes.map(p => (p.pass_index === mAlert || p.pass_index === sAlert) ? 7 : 3);
-        const pointColors = passes.map(p => {
-            if (p.pass_index === mAlert && p.pass_index === sAlert) return '#a78bfa';
-            if (p.pass_index === mAlert) return '#fbbf24';
-            if (p.pass_index === sAlert) return '#ff0055';
-            return '#4c8bff';
-        });
-
-        if (simChart) simChart.destroy();
-        const ctx = document.getElementById('simChart').getContext('2d');
-        simChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: passes.map(p => 'Pass ' + p.pass_index),
-                datasets: [
-                    {
-                        label: `Simulated Injected (${side}) Temp (°C)`,
-                        data: simSideTemps,
-                        borderColor: '#4c8bff',
-                        backgroundColor: 'rgba(76,139,255,0.08)',
-                        borderWidth: 2,
-                        pointRadius: pointRadii,
-                        pointBackgroundColor: pointColors,
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 1.5,
-                        fill: true,
-                        tension: 0.3,
-                    },
-                    {
-                        label: `Original Injected (${side}) Temp (°C)`,
-                        data: origSideTemps,
-                        borderColor: 'rgba(139,143,163,0.5)',
-                        borderWidth: 1.5,
-                        borderDash: [6, 3],
-                        pointRadius: 0,
-                        fill: false,
-                    },
-                    {
-                        label: 'Static Threshold (°C)',
-                        data: passes.map(p => p.static_threshold_degC),
-                        borderColor: '#ff0055',
-                        borderWidth: 2.5,
-                        borderDash: [8, 4],
-                        pointRadius: 0,
-                        fill: false,
-                    },
-                ],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { labels: { color: '#8b8fa3', font: { size: 11, family: 'Inter' } } },
-                    tooltip: {
-                        callbacks: {
-                            afterBody: function(context) {
-                                const idx = context[0].dataIndex;
-                                const p = passes[idx];
-                                if (!p) return '';
-                                const lines = [];
-                                if (p.ae_health !== undefined) lines.push(`AE Health Index: ${Number(p.ae_health).toFixed(1)}`);
-                                if (p.if_health !== undefined) lines.push(`IF Health Index: ${Number(p.if_health).toFixed(1)}`);
-                                if (p.temp_resid_rake !== undefined) lines.push(`Residual vs Baseline: ${Number(p.temp_resid_rake).toFixed(2)} °C`);
-                                if (p.tier) lines.push(`Tier: ${p.tier}`);
-                                return lines;
-                            }
-                        }
+            if (currentDataset === 'june') {
+                scoredPasses = [];
+                tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+                try {
+                    const resp = await fetch(API + `/replay/${device}?n=120`);
+                    const data = await resp.json();
+                    const passes = data.passes || [];
+                    if (passes.length === 0) {
+                        document.getElementById('replayStatus').textContent = 'No test passes found.';
+                        stopReplay();
+                        return;
                     }
-                },
-                scales: {
-                    x: { ticks: { color: '#5a5e72', font: { size: 10 } }, grid: { color: 'rgba(45,49,64,0.5)' } },
-                    y: {
-                        title: { display: true, text: 'Temperature (°C)', color: '#8b8fa3' },
-                        ticks: { color: '#5a5e72' },
-                        grid: { color: 'rgba(45,49,64,0.3)' },
-                    },
-                },
-            },
-        });
-
-        let aeText = "";
-        if (mAlert !== null && passes[mAlert]) {
-            const rise = Number(passes[mAlert].injected_temp_rise_degC).toFixed(1);
-            aeText = `Autoencoder (gated) alerted at pass ${mAlert}, at an injected rise of ${rise} degC.`;
-        } else {
-            aeText = `Autoencoder (gated): never alerted.`;
+                    document.getElementById('replayStatus').textContent = `Replaying ${passes.length} passes...`;
+                    await replayJunePasses(passes, 0);
+                } catch (err) {
+                    document.getElementById('replayStatus').textContent = 'Error: ' + err.message;
+                    stopReplay();
+                }
+            } else {
+                const speedMultiplier = parseInt(document.getElementById('novSpeedSelect').value || '5', 10);
+                const delay = Math.max(30, Math.floor(300 / speedMultiplier));
+                const originalList = [...scoredPasses];
+                scoredPasses = [];
+                tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+                replayNovemberPasses(originalList, 0, delay);
+            }
         }
 
-        const staticText = sAlert !== null ? `pass ${sAlert}` : `never triggered`;
-        const minHI = (data.min_health_index !== undefined)
-            ? Number(data.min_health_index).toFixed(1)
-            : Math.min(...passes.map(p => Math.min(p.ae_health ?? 100, p.if_health ?? 100))).toFixed(1);
-        const minAE = (data.min_ae_health !== undefined)
-            ? Number(data.min_ae_health).toFixed(1)
-            : Math.min(...passes.map(p => p.ae_health ?? 100)).toFixed(1);
-        const minIF = (data.min_if_health !== undefined)
-            ? Number(data.min_if_health).toFixed(1)
-            : Math.min(...passes.map(p => p.if_health ?? 100)).toFixed(1);
+        async function replayJunePasses(passes, idx) {
+            if (!replayRunning || idx >= passes.length) {
+                document.getElementById('replayStatus').textContent = `Done: ${idx} passes scored.`;
+                stopReplay();
+                fetchAlertsFeed();
+                return;
+            }
 
-        const exactSummary = `${aeText} Static rule: ${staticText}. Minimum Health Index reached: ${minHI} (AE: ${minAE}, IF: ${minIF}). Single simulated scenario; see the 480-trial validation for aggregate results.`;
+            const p = passes[idx];
+            try {
+                const resp = await fetch(API + '/score', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        'DeviceID': p.DeviceID,
+                        'Time': p.Time,
+                        'Train Dir': p['Train Dir'],
+                        'Rake Type': p['Rake Type'],
+                        'Coach Count': p['Coach Count'],
+                        'Axle Count': p['Axle Count'],
+                        'Max Right Temp': p['Max Right Temp'],
+                        'Max Left Temp': p['Max Left Temp'],
+                        'Max Diff Temp': p['Max Diff Temp'],
+                        'Avg Speed': p['Avg Speed'],
+                    }),
+                });
+                const result = await resp.json();
 
-        summaryDiv.innerHTML = `<strong>Simulation Result:</strong><br>${exactSummary}`;
-        resultsDiv.classList.add('visible');
-    } catch (err) {
-        summaryDiv.textContent = 'Error: ' + err.message;
-        resultsDiv.classList.add('visible');
-    }
-}
-</script>
+                scoredPasses.push({
+                    time: p.Time,
+                    device: p.DeviceID,
+                    trainNo: p['Train No'] || '—',
+                    dir: p['Train Dir'] || '—',
+                    maxTemp: Math.max(Number(p['Max Left Temp']), Number(p['Max Right Temp'])),
+                    maxRight: Number(p['Max Right Temp']),
+                    maxLeft: Number(p['Max Left Temp']),
+                    maxDiff: Number(p['Max Diff Temp']),
+                    aeHealth: Number(result.ae_health),
+                    aeScore: Number(result.ae_score || 0),
+                    ifHealth: Number(result.if_health),
+                    ifScore: Number(result.if_score || 0),
+                    tier: result.combined_tier,
+                    staticStatus: result.static_rule_status,
+                    staticThreshold: Number(result.static_threshold_degC),
+                    tempResid: Number(result.Temp_Resid_Rake),
+                    rakeType: p['Rake Type'],
+                    speedImputed: result.Speed_Imputed === 1,
+                    suspectFlat: result.Suspect_Flat_Sensor === 1,
+                    patternAnomaly: Boolean(result.pattern_anomaly),
+                    recommendation: result.recommendation || '',
+                    remarks: '',
+                });
+
+                tierCounts[result.combined_tier] = (tierCounts[result.combined_tier] || 0) + 1;
+                if (result.pattern_anomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
+
+                updateCards();
+                updateChart();
+                renderFilteredTable();
+
+                document.getElementById('replayStatus').textContent = `Pass ${idx + 1}/${passes.length}`;
+            } catch (err) {
+                console.error('Score error:', err);
+            }
+
+            replayTimeout = setTimeout(() => replayJunePasses(passes, idx + 1), 150);
+        }
+
+        function replayNovemberPasses(list, idx, delay) {
+            if (!replayRunning || idx >= list.length) {
+                document.getElementById('replayStatus').textContent = `Done: ${idx} passes replayed.`;
+                stopReplay();
+                return;
+            }
+
+            const item = list[idx];
+            scoredPasses.push(item);
+            tierCounts[item.tier] = (tierCounts[item.tier] || 0) + 1;
+            if (item.patternAnomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
+
+            updateChart();
+            renderFilteredTable();
+
+            document.getElementById('replayStatus').textContent = `Pass ${idx + 1}/${list.length} (${item.time})`;
+            replayTimeout = setTimeout(() => replayNovemberPasses(list, idx + 1, delay), delay);
+        }
+
+        function stopReplay() {
+            replayRunning = false;
+            if (replayTimeout) clearTimeout(replayTimeout);
+            document.getElementById('replayBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        }
+
+        // ── Synthetic Stress Test (Fault Simulation) ────────────────────────────────
+        async function runSimulation() {
+            const device = document.getElementById('simDevice').value;
+            const side = document.getElementById('simSide').value;
+            const mag = parseFloat(document.getElementById('simMag').value);
+            const len = parseInt(document.getElementById('simLen').value);
+
+            const resultsDiv = document.getElementById('simResults');
+            const summaryDiv = document.getElementById('simSummary');
+            resultsDiv.classList.remove('visible');
+
+            try {
+                const resp = await fetch(API + `/simulate_fault?device_id=${device}&side=${side}&ramp_magnitude=${mag}&ramp_length=${len}`, {
+                    method: 'POST',
+                });
+                if (!resp.ok) {
+                    summaryDiv.textContent = 'Error: ' + (await resp.text());
+                    resultsDiv.classList.add('visible');
+                    return;
+                }
+                const data = await resp.json();
+                const passes = data.passes || [];
+
+                const mAlert = (data.ae_first_alert_pass !== undefined && data.ae_first_alert_pass !== null)
+                    ? data.ae_first_alert_pass
+                    : data.model_first_alert_pass;
+                const sAlert = data.static_first_alert_pass;
+
+                const simSideTemps = passes.map(p =>
+                    p.injected_side_simulated_temp !== undefined ? p.injected_side_simulated_temp : p.max_temp_degC
+                );
+                const origSideTemps = passes.map(p =>
+                    p.injected_side_original_temp !== undefined ? p.injected_side_original_temp : p.original_max_temp_degC
+                );
+
+                const pointRadii = passes.map(p => (p.pass_index === mAlert || p.pass_index === sAlert) ? 7 : 3);
+                const pointColors = passes.map(p => {
+                    if (p.pass_index === mAlert && p.pass_index === sAlert) return '#a78bfa';
+                    if (p.pass_index === mAlert) return '#fbbf24';
+                    if (p.pass_index === sAlert) return '#ff0055';
+                    return '#4c8bff';
+                });
+
+                if (simChart) simChart.destroy();
+                const ctx = document.getElementById('simChart').getContext('2d');
+                simChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: passes.map(p => 'Pass ' + p.pass_index),
+                        datasets: [
+                            {
+                                label: `Simulated Injected (${side}) Temp (°C)`,
+                                data: simSideTemps,
+                                borderColor: '#4c8bff',
+                                backgroundColor: 'rgba(76,139,255,0.08)',
+                                borderWidth: 2,
+                                pointRadius: pointRadii,
+                                pointBackgroundColor: pointColors,
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 1.5,
+                                fill: true,
+                                tension: 0.3,
+                            },
+                            {
+                                label: `Original Injected (${side}) Temp (°C)`,
+                                data: origSideTemps,
+                                borderColor: 'rgba(139,143,163,0.5)',
+                                borderWidth: 1.5,
+                                borderDash: [6, 3],
+                                pointRadius: 0,
+                                fill: false,
+                            },
+                            {
+                                label: 'Static Threshold (°C)',
+                                data: passes.map(p => p.static_threshold_degC),
+                                borderColor: '#ff0055',
+                                borderWidth: 2.5,
+                                borderDash: [8, 4],
+                                pointRadius: 0,
+                                fill: false,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { labels: { color: '#8b8fa3', font: { size: 11, family: 'Inter' } } },
+                            tooltip: {
+                                callbacks: {
+                                    afterBody: function (context) {
+                                        const idx = context[0].dataIndex;
+                                        const p = passes[idx];
+                                        if (!p) return '';
+                                        const lines = [];
+                                        if (p.ae_health !== undefined) lines.push(`AE Health Index: ${Number(p.ae_health).toFixed(1)}`);
+                                        if (p.if_health !== undefined) lines.push(`IF Health Index: ${Number(p.if_health).toFixed(1)}`);
+                                        if (p.temp_resid_rake !== undefined) lines.push(`Residual vs Baseline: ${Number(p.temp_resid_rake).toFixed(2)} °C`);
+                                        if (p.tier) lines.push(`Tier: ${p.tier}`);
+                                        return lines;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { ticks: { color: '#5a5e72', font: { size: 10 } }, grid: { color: 'rgba(45,49,64,0.5)' } },
+                            y: {
+                                title: { display: true, text: 'Temperature (°C)', color: '#8b8fa3' },
+                                ticks: { color: '#5a5e72' },
+                                grid: { color: 'rgba(45,49,64,0.3)' },
+                            },
+                        },
+                    },
+                });
+
+                let aeText = "";
+                if (mAlert !== null && passes[mAlert]) {
+                    const rise = Number(passes[mAlert].injected_temp_rise_degC).toFixed(1);
+                    aeText = `Autoencoder (gated) alerted at pass ${mAlert}, at an injected rise of ${rise} degC.`;
+                } else {
+                    aeText = `Autoencoder (gated): never alerted.`;
+                }
+
+                const staticText = sAlert !== null ? `pass ${sAlert}` : `never triggered`;
+                const minHI = (data.min_health_index !== undefined)
+                    ? Number(data.min_health_index).toFixed(1)
+                    : Math.min(...passes.map(p => Math.min(p.ae_health ?? 100, p.if_health ?? 100))).toFixed(1);
+                const minAE = (data.min_ae_health !== undefined)
+                    ? Number(data.min_ae_health).toFixed(1)
+                    : Math.min(...passes.map(p => p.ae_health ?? 100)).toFixed(1);
+                const minIF = (data.min_if_health !== undefined)
+                    ? Number(data.min_if_health).toFixed(1)
+                    : Math.min(...passes.map(p => p.if_health ?? 100)).toFixed(1);
+
+                const exactSummary = `${aeText} Static rule: ${staticText}. Minimum Health Index reached: ${minHI} (AE: ${minAE}, IF: ${minIF}). Single simulated scenario; see the 480-trial validation for aggregate results.`;
+
+                summaryDiv.innerHTML = `<strong>Stress Test Result:</strong><br>${exactSummary}`;
+                resultsDiv.classList.add('visible');
+            } catch (err) {
+                summaryDiv.textContent = 'Error: ' + err.message;
+                resultsDiv.classList.add('visible');
+            }
+        }
+    </script>
 
 </body>
+
 </html>

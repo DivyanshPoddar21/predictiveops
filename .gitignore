@@ -15,8 +15,27 @@ data/raw/*.xlsx
 data/raw/november/
 data/external/
 
-# Pipeline run artifacts (ignore all except the reproducibility audit report)
+# Pipeline run artifacts (ignore all except designated audit/summary reports)
 runs/*
 !runs/repro_check/
 runs/repro_check/*
 !runs/repro_check/results.json
+
+!runs/nov_frozen/
+runs/nov_frozen/*
+!runs/nov_frozen/results.json
+
+!runs/combined_v2/
+runs/combined_v2/*
+!runs/combined_v2/results.json
+!runs/combined_v2/comparison/
+runs/combined_v2/comparison/*
+!runs/combined_v2/comparison/*.py
+!runs/combined_v2/comparison/injection_results_candidate.csv
+!runs/combined_v2/comparison/injection_results_frozen.csv
+runs/combined_v2/comparison/candidate_test_999.csv
+runs/combined_v2/comparison/frozen_test_999.csv
+
+!runs/calibration/
+runs/calibration/*
+!runs/calibration/calibration_summary.json

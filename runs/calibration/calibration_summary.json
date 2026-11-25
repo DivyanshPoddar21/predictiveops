@@ -1,0 +1,441 @@
+{
+  "metadata": {
+    "title": "HABD Wayside Daily Calibration Analysis (Clean Valid Dates: 2025-02-15 to 2026-11-13)",
+    "source_workbook": "data/external/9. HABD Daily Calibration Data.xlsx",
+    "total_axle_pairs_parsed": 127906,
+    "temperature_band_variable": "Manual pyrometer reading (reference)",
+    "bgp_identification_rule": "Sheet MLDT, Column 0 ('LOCATION/HABD') containing 'BGP' or 'BHAGALPUR' (case-insensitive)",
+    "generated_utc": "2026-11-23"
+  },
+  "sheet_accounting": {
+    "HWH": {
+      "status": "parsed",
+      "rows_seen": 15542,
+      "rows_parsed": 11296,
+      "axle_pairs": 90142,
+      "rejections": {
+        "temperature_outside_5_to_120_C": 115,
+        "unparseable_date_text": 3889,
+        "date_out_of_range": 68,
+        "axle_count_mismatch": 44,
+        "missing_temperature_data": 24,
+        "blank_date": 106
+      }
+    },
+    "ASN": {
+      "status": "parsed",
+      "rows_seen": 604,
+      "rows_parsed": 497,
+      "axle_pairs": 3584,
+      "rejections": {
+        "axle_count_mismatch": 36,
+        "unparseable_date_text": 6,
+        "date_out_of_range": 30,
+        "temperature_outside_5_to_120_C": 7,
+        "blank_date": 28
+      }
+    },
+    "SDAH": {
+      "status": "parsed",
+      "rows_seen": 962,
+      "rows_parsed": 581,
+      "axle_pairs": 4476,
+      "rejections": {
+        "blank_date": 10,
+        "missing_temperature_data": 9,
+        "unparseable_date_text": 10,
+        "empty_row": 287,
+        "axle_count_mismatch": 8,
+        "temperature_outside_5_to_120_C": 13,
+        "date_out_of_range": 44
+      }
+    },
+    "MLDT": {
+      "status": "parsed",
+      "rows_seen": 6928,
+      "rows_parsed": 4775,
+      "axle_pairs": 29704,
+      "rejections": {
+        "axle_count_mismatch": 103,
+        "unparseable_date_text": 538,
+        "temperature_outside_5_to_120_C": 58,
+        "empty_row": 1083,
+        "blank_date": 151,
+        "date_out_of_range": 214,
+        "missing_temperature_data": 6
+      }
+    },
+    "Copy of HWH": {
+      "status": "excluded_duplicate",
+      "rows_seen": 5003,
+      "non_empty_rows": 200,
+      "note": "Exact duplicate excerpt of the first 198 records of sheet HWH; excluded to avoid double-counting."
+    },
+    "Sheet45": {
+      "status": "empty",
+      "rows_seen": 0,
+      "non_empty_rows": 0,
+      "note": "Blank worksheet template with 0 data rows."
+    },
+    "Sheet44": {
+      "status": "empty",
+      "rows_seen": 0,
+      "non_empty_rows": 0,
+      "note": "Blank worksheet template with 0 data rows."
+    },
+    "Sheet42": {
+      "status": "empty",
+      "rows_seen": 0,
+      "non_empty_rows": 0,
+      "note": "Blank worksheet template with 0 data rows."
+    },
+    "Sheet43": {
+      "status": "empty",
+      "rows_seen": 0,
+      "non_empty_rows": 0,
+      "note": "Blank worksheet template with 0 data rows."
+    },
+    "Copy of Sheet43": {
+      "status": "empty",
+      "rows_seen": 0,
+      "non_empty_rows": 0,
+      "note": "Blank worksheet template with 0 data rows."
+    },
+    "Sheet40": {
+      "status": "empty",
+      "rows_seen": 0,
+      "non_empty_rows": 0,
+      "note": "Blank worksheet template with 0 data rows."
+    },
+    "Sheet41": {
+      "status": "empty",
+      "rows_seen": 0,
+      "non_empty_rows": 0,
+      "note": "Blank worksheet template with 0 data rows."
+    }
+  },
+  "date_rejections_breakdown": {
+    "HWH": {
+      "blank_date_count": 106,
+      "unparseable_text_count": 3889,
+      "out_of_range_count": 68
+    },
+    "ASN": {
+      "blank_date_count": 28,
+      "unparseable_text_count": 6,
+      "out_of_range_count": 30
+    },
+    "SDAH": {
+      "blank_date_count": 10,
+      "unparseable_text_count": 10,
+      "out_of_range_count": 44
+    },
+    "MLDT": {
+      "blank_date_count": 151,
+      "unparseable_text_count": 538,
+      "out_of_range_count": 214
+    }
+  },
+  "overall": {
+    "n": 127906,
+    "mean": -1.34,
+    "median": -1.2,
+    "std": 3.5,
+    "p5": -7.3,
+    "p95": 4.0,
+    "count_abs_gt_5": 17733,
+    "share_abs_gt_5_pct": 13.86
+  },
+  "temporal": {
+    "year_2025": {
+      "n": 41411,
+      "mean": -1.08,
+      "median": -1.0,
+      "std": 3.96,
+      "p5": -7.6,
+      "p95": 5.2,
+      "count_abs_gt_5": 6812,
+      "share_abs_gt_5_pct": 16.45
+    },
+    "year_2026": {
+      "n": 86495,
+      "mean": -1.46,
+      "median": -1.2,
+      "std": 3.25,
+      "p5": -7.12,
+      "p95": 3.3,
+      "count_abs_gt_5": 10921,
+      "share_abs_gt_5_pct": 12.63
+    },
+    "window_2026_10_01_to_2026_11_13": {
+      "n": 11829,
+      "mean": -1.12,
+      "median": -0.9,
+      "std": 3.08,
+      "p5": -6.3,
+      "p95": 3.5,
+      "count_abs_gt_5": 1238,
+      "share_abs_gt_5_pct": 10.47
+    }
+  },
+  "by_sheet": {
+    "HWH": {
+      "n": 90142,
+      "mean": -1.27,
+      "median": -1.2,
+      "std": 2.9,
+      "p5": -6.1,
+      "p95": 3.2,
+      "count_abs_gt_5": 9039,
+      "share_abs_gt_5_pct": 10.03
+    },
+    "MLDT": {
+      "n": 29704,
+      "mean": -1.53,
+      "median": -1.2,
+      "std": 4.14,
+      "p5": -8.86,
+      "p95": 4.7,
+      "count_abs_gt_5": 5930,
+      "share_abs_gt_5_pct": 19.96
+    },
+    "SDAH": {
+      "n": 4476,
+      "mean": -0.34,
+      "median": -0.3,
+      "std": 4.48,
+      "p5": -8.1,
+      "p95": 6.2,
+      "count_abs_gt_5": 828,
+      "share_abs_gt_5_pct": 18.5
+    },
+    "ASN": {
+      "n": 3584,
+      "mean": -2.58,
+      "median": -2.7,
+      "std": 7.46,
+      "p5": -14.9,
+      "p95": 9.7,
+      "count_abs_gt_5": 1936,
+      "share_abs_gt_5_pct": 54.02
+    }
+  },
+  "bhagalpur_bgp": {
+    "n": 8341,
+    "mean": -1.48,
+    "median": -1.3,
+    "std": 3.69,
+    "p5": -7.83,
+    "p95": 4.15,
+    "count_abs_gt_5": 1405,
+    "share_abs_gt_5_pct": 16.84
+  },
+  "temperature_bands": {
+    "cut_on_variable": "Manual infrared reading (reference pyrometer) vs HABD wayside infrared",
+    "bands_by_manual": {
+      "below_30C": {
+        "n": 30421,
+        "mean": -0.76,
+        "median": -1.0,
+        "std": 2.91,
+        "p5": -4.71,
+        "p95": 4.2,
+        "count_abs_gt_5": 2401,
+        "share_abs_gt_5_pct": 7.89
+      },
+      "between_30_and_50C": {
+        "n": 94137,
+        "mean": -1.37,
+        "median": -1.2,
+        "std": 3.44,
+        "p5": -7.4,
+        "p95": 4.0,
+        "count_abs_gt_5": 13717,
+        "share_abs_gt_5_pct": 14.57
+      },
+      "above_50C": {
+        "n": 3348,
+        "mean": -5.55,
+        "median": -4.6,
+        "std": 6.04,
+        "p5": -16.06,
+        "p95": 1.36,
+        "count_abs_gt_5": 1615,
+        "share_abs_gt_5_pct": 48.24
+      }
+    },
+    "bands_by_habd": {
+      "below_30C": {
+        "n": 38387,
+        "mean": -2.12,
+        "median": -1.6,
+        "std": 3.15,
+        "p5": -7.8,
+        "p95": 1.9,
+        "count_abs_gt_5": 5268,
+        "share_abs_gt_5_pct": 13.72
+      },
+      "between_30_and_50C": {
+        "n": 87766,
+        "mean": -1.06,
+        "median": -1.0,
+        "std": 3.49,
+        "p5": -7.0,
+        "p95": 4.5,
+        "count_abs_gt_5": 11981,
+        "share_abs_gt_5_pct": 13.65
+      },
+      "above_50C": {
+        "n": 1753,
+        "mean": 2.12,
+        "median": 1.0,
+        "std": 6.1,
+        "p5": -4.8,
+        "p95": 12.0,
+        "count_abs_gt_5": 484,
+        "share_abs_gt_5_pct": 27.61
+      }
+    }
+  },
+  "matching_test": {
+    "window": "2026-10-01 to 2026-11-13",
+    "location_filter": "BGP-area HABDs in sheet MLDT",
+    "calibration_rows_count": 89,
+    "matches_within_5_minutes": 0,
+    "matching_status": "0 matches within 5 minutes. In sheet MLDT, calibration logs record the date and train ID, but omit the exact arrival timestamp column (arrival time column is absent in MLDT). Per instruction, no matches were forced."
+  },
+  "population": "All Valid Matched Axles across 4 sheets (HWH, MLDT, SDAH, ASN)",
+  "population_n": 127906,
+  "histogram": [
+    {
+      "bin": "< -15",
+      "count": 482
+    },
+    {
+      "bin": "-15 to -14",
+      "count": 185
+    },
+    {
+      "bin": "-14 to -13",
+      "count": 304
+    },
+    {
+      "bin": "-13 to -12",
+      "count": 372
+    },
+    {
+      "bin": "-12 to -11",
+      "count": 556
+    },
+    {
+      "bin": "-11 to -10",
+      "count": 685
+    },
+    {
+      "bin": "-10 to -9",
+      "count": 930
+    },
+    {
+      "bin": "-9 to -8",
+      "count": 1377
+    },
+    {
+      "bin": "-8 to -7",
+      "count": 2017
+    },
+    {
+      "bin": "-7 to -6",
+      "count": 2686
+    },
+    {
+      "bin": "-6 to -5",
+      "count": 3816
+    },
+    {
+      "bin": "-5 to -4",
+      "count": 5375
+    },
+    {
+      "bin": "-4 to -3",
+      "count": 8210
+    },
+    {
+      "bin": "-3 to -2",
+      "count": 14926
+    },
+    {
+      "bin": "-2 to -1",
+      "count": 25610
+    },
+    {
+      "bin": "-1 to 0",
+      "count": 27045
+    },
+    {
+      "bin": "0 to 1",
+      "count": 11430
+    },
+    {
+      "bin": "1 to 2",
+      "count": 7783
+    },
+    {
+      "bin": "2 to 3",
+      "count": 4587
+    },
+    {
+      "bin": "3 to 4",
+      "count": 3034
+    },
+    {
+      "bin": "4 to 5",
+      "count": 2014
+    },
+    {
+      "bin": "5 to 6",
+      "count": 1483
+    },
+    {
+      "bin": "6 to 7",
+      "count": 976
+    },
+    {
+      "bin": "7 to 8",
+      "count": 681
+    },
+    {
+      "bin": "8 to 9",
+      "count": 461
+    },
+    {
+      "bin": "9 to 10",
+      "count": 294
+    },
+    {
+      "bin": "10 to 11",
+      "count": 172
+    },
+    {
+      "bin": "11 to 12",
+      "count": 127
+    },
+    {
+      "bin": "12 to 13",
+      "count": 76
+    },
+    {
+      "bin": "13 to 14",
+      "count": 60
+    },
+    {
+      "bin": "14 to 15",
+      "count": 54
+    },
+    {
+      "bin": "> +15",
+      "count": 98
+    }
+  ],
+  "histogram_note": "2 records deviate by more than 100 C (likely entry errors); kept in N.",
+  "caveat": "Manual handheld infrared pyrometer readings may carry measurement noise (for example operator targeting angle, distance, bearing cooling). Conditioning on temperature bands produces opposite deviation signs above 50 °C (mean deviation -5.55 °C [N=3,348] when cut on manual > 50 °C vs +2.12 °C [N=1,753] when cut on HABD > 50 °C across all 127,906 matched axles) consistent with regression to the mean. Consequently, these calibration records do not support any claim that HABD infrared readings systematically under-read."
+}

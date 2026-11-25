@@ -1,0 +1,674 @@
+{
+  "title": "November Out-of-Time Evaluation",
+  "description": "November data (1 Oct-13 Nov 2026, 4,412 passes, scored by the frozen Review-2 models; out-of-time evaluation)",
+  "total_passes": 4412,
+  "date_range": {
+    "start": "2026-10-01 00:09:02",
+    "end": "2026-11-13 13:11:43",
+    "span_days": 43.54
+  },
+  "tier_counts": {
+    "normal": 4397,
+    "watch": 10,
+    "alert": 5
+  },
+  "rates": {
+    "watch_rate_pct": 0.227,
+    "watch_ci_95": [
+      0.12,
+      0.42
+    ],
+    "alert_rate_pct": 0.113,
+    "alert_ci_95": [
+      0.05,
+      0.27
+    ]
+  },
+  "pattern_anomalies": {
+    "count": 936,
+    "share_pct": 21.21,
+    "gate_explanation": "The 5 °C thermal gate filters model score elevations when the rake temperature residual is below 5.0 °C, separating benign operational patterns from actionable thermal spikes."
+  },
+  "static_exceeded": {
+    "count": 0,
+    "alarm_thresholds": "Max Temp above 80 °C (ICF, LHB, VANDEBHARAT, ENGINE, UNKNOWN) or above 90 °C (BCN_FAMILY, FREIGHT_OTHER)"
+  },
+  "devices": [
+    "HABD-BGP-1",
+    "HABD-BGP-2",
+    "HABD-BHLE-1"
+  ],
+  "per_device": {
+    "HABD-BGP-1": {
+      "total_passes": 1373,
+      "normal": 1368,
+      "watch": 4,
+      "alert": 1,
+      "pattern_anomalies": 357,
+      "static_exceeded": 0
+    },
+    "HABD-BGP-2": {
+      "total_passes": 1743,
+      "normal": 1743,
+      "watch": 0,
+      "alert": 0,
+      "pattern_anomalies": 315,
+      "static_exceeded": 0
+    },
+    "HABD-BHLE-1": {
+      "total_passes": 1296,
+      "normal": 1286,
+      "watch": 6,
+      "alert": 4,
+      "pattern_anomalies": 264,
+      "static_exceeded": 0
+    }
+  },
+  "per_week": [
+    {
+      "week": 40,
+      "date_range": "01 Oct - 04 Oct",
+      "total_passes": 346,
+      "device_counts": {
+        "HABD-BGP-1": 112,
+        "HABD-BGP-2": 110,
+        "HABD-BHLE-1": 124
+      },
+      "tiers": {
+        "normal": 343,
+        "watch": 1,
+        "alert": 2
+      },
+      "pattern_anomalies": 50,
+      "static_exceeded": 0
+    },
+    {
+      "week": 41,
+      "date_range": "05 Oct - 11 Oct",
+      "total_passes": 671,
+      "device_counts": {
+        "HABD-BGP-1": 222,
+        "HABD-BGP-2": 243,
+        "HABD-BHLE-1": 206
+      },
+      "tiers": {
+        "normal": 669,
+        "watch": 2,
+        "alert": 0
+      },
+      "pattern_anomalies": 129,
+      "static_exceeded": 0
+    },
+    {
+      "week": 42,
+      "date_range": "12 Oct - 18 Oct",
+      "total_passes": 726,
+      "device_counts": {
+        "HABD-BGP-1": 228,
+        "HABD-BGP-2": 295,
+        "HABD-BHLE-1": 203
+      },
+      "tiers": {
+        "normal": 723,
+        "watch": 3,
+        "alert": 0
+      },
+      "pattern_anomalies": 146,
+      "static_exceeded": 0
+    },
+    {
+      "week": 43,
+      "date_range": "19 Oct - 25 Oct",
+      "total_passes": 714,
+      "device_counts": {
+        "HABD-BGP-1": 206,
+        "HABD-BGP-2": 299,
+        "HABD-BHLE-1": 209
+      },
+      "tiers": {
+        "normal": 711,
+        "watch": 2,
+        "alert": 1
+      },
+      "pattern_anomalies": 143,
+      "static_exceeded": 0
+    },
+    {
+      "week": 44,
+      "date_range": "26 Oct - 01 Nov",
+      "total_passes": 722,
+      "device_counts": {
+        "HABD-BGP-1": 219,
+        "HABD-BGP-2": 295,
+        "HABD-BHLE-1": 208
+      },
+      "tiers": {
+        "normal": 722,
+        "watch": 0,
+        "alert": 0
+      },
+      "pattern_anomalies": 166,
+      "static_exceeded": 0
+    },
+    {
+      "week": 45,
+      "date_range": "02 Nov - 08 Nov",
+      "total_passes": 767,
+      "device_counts": {
+        "HABD-BGP-1": 233,
+        "HABD-BGP-2": 323,
+        "HABD-BHLE-1": 211
+      },
+      "tiers": {
+        "normal": 763,
+        "watch": 2,
+        "alert": 2
+      },
+      "pattern_anomalies": 185,
+      "static_exceeded": 0
+    },
+    {
+      "week": 46,
+      "date_range": "09 Nov - 13 Nov",
+      "total_passes": 466,
+      "device_counts": {
+        "HABD-BGP-1": 153,
+        "HABD-BGP-2": 178,
+        "HABD-BHLE-1": 135
+      },
+      "tiers": {
+        "normal": 466,
+        "watch": 0,
+        "alert": 0
+      },
+      "pattern_anomalies": 117,
+      "static_exceeded": 0
+    }
+  ],
+  "daily_strip": [
+    {
+      "date": "2026-10-01",
+      "day_label": "01 Oct",
+      "total_passes": 82,
+      "min_health": 0.22,
+      "min_ae_health": 0.22,
+      "min_if_health": 2.43,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 8
+    },
+    {
+      "date": "2026-10-02",
+      "day_label": "02 Oct",
+      "total_passes": 67,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 3.32,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 8
+    },
+    {
+      "date": "2026-10-03",
+      "day_label": "03 Oct",
+      "total_passes": 98,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.77,
+      "watch_count": 0,
+      "alert_count": 1,
+      "pattern_anomaly_count": 14
+    },
+    {
+      "date": "2026-10-04",
+      "day_label": "04 Oct",
+      "total_passes": 99,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 1,
+      "alert_count": 1,
+      "pattern_anomaly_count": 20
+    },
+    {
+      "date": "2026-10-05",
+      "day_label": "05 Oct",
+      "total_passes": 97,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.99,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 15
+    },
+    {
+      "date": "2026-10-06",
+      "day_label": "06 Oct",
+      "total_passes": 88,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.55,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 19
+    },
+    {
+      "date": "2026-10-07",
+      "day_label": "07 Oct",
+      "total_passes": 96,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.22,
+      "watch_count": 1,
+      "alert_count": 0,
+      "pattern_anomaly_count": 20
+    },
+    {
+      "date": "2026-10-08",
+      "day_label": "08 Oct",
+      "total_passes": 92,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 19
+    },
+    {
+      "date": "2026-10-09",
+      "day_label": "09 Oct",
+      "total_passes": 91,
+      "min_health": 0.22,
+      "min_ae_health": 0.22,
+      "min_if_health": 2.43,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 8
+    },
+    {
+      "date": "2026-10-10",
+      "day_label": "10 Oct",
+      "total_passes": 99,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 21
+    },
+    {
+      "date": "2026-10-11",
+      "day_label": "11 Oct",
+      "total_passes": 108,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.55,
+      "watch_count": 1,
+      "alert_count": 0,
+      "pattern_anomaly_count": 27
+    },
+    {
+      "date": "2026-10-12",
+      "day_label": "12 Oct",
+      "total_passes": 103,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 2.21,
+      "watch_count": 1,
+      "alert_count": 0,
+      "pattern_anomaly_count": 19
+    },
+    {
+      "date": "2026-10-13",
+      "day_label": "13 Oct",
+      "total_passes": 108,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.0,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 27
+    },
+    {
+      "date": "2026-10-14",
+      "day_label": "14 Oct",
+      "total_passes": 104,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.99,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 24
+    },
+    {
+      "date": "2026-10-15",
+      "day_label": "15 Oct",
+      "total_passes": 106,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 2.43,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 19
+    },
+    {
+      "date": "2026-10-16",
+      "day_label": "16 Oct",
+      "total_passes": 105,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.55,
+      "watch_count": 2,
+      "alert_count": 0,
+      "pattern_anomaly_count": 17
+    },
+    {
+      "date": "2026-10-17",
+      "day_label": "17 Oct",
+      "total_passes": 103,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.99,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 19
+    },
+    {
+      "date": "2026-10-18",
+      "day_label": "18 Oct",
+      "total_passes": 97,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 2.43,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 21
+    },
+    {
+      "date": "2026-10-19",
+      "day_label": "19 Oct",
+      "total_passes": 115,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 29
+    },
+    {
+      "date": "2026-10-20",
+      "day_label": "20 Oct",
+      "total_passes": 105,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.55,
+      "watch_count": 0,
+      "alert_count": 1,
+      "pattern_anomaly_count": 24
+    },
+    {
+      "date": "2026-10-21",
+      "day_label": "21 Oct",
+      "total_passes": 94,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.99,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 18
+    },
+    {
+      "date": "2026-10-22",
+      "day_label": "22 Oct",
+      "total_passes": 92,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.55,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 18
+    },
+    {
+      "date": "2026-10-23",
+      "day_label": "23 Oct",
+      "total_passes": 113,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.55,
+      "watch_count": 1,
+      "alert_count": 0,
+      "pattern_anomaly_count": 17
+    },
+    {
+      "date": "2026-10-24",
+      "day_label": "24 Oct",
+      "total_passes": 110,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.22,
+      "watch_count": 1,
+      "alert_count": 0,
+      "pattern_anomaly_count": 22
+    },
+    {
+      "date": "2026-10-25",
+      "day_label": "25 Oct",
+      "total_passes": 85,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.99,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 15
+    },
+    {
+      "date": "2026-10-26",
+      "day_label": "26 Oct",
+      "total_passes": 105,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 24
+    },
+    {
+      "date": "2026-10-27",
+      "day_label": "27 Oct",
+      "total_passes": 108,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.33,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 23
+    },
+    {
+      "date": "2026-10-28",
+      "day_label": "28 Oct",
+      "total_passes": 102,
+      "min_health": 0.66,
+      "min_ae_health": 0.66,
+      "min_if_health": 1.55,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 10
+    },
+    {
+      "date": "2026-10-29",
+      "day_label": "29 Oct",
+      "total_passes": 98,
+      "min_health": 0.66,
+      "min_ae_health": 0.66,
+      "min_if_health": 1.33,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 26
+    },
+    {
+      "date": "2026-10-30",
+      "day_label": "30 Oct",
+      "total_passes": 97,
+      "min_health": 0.22,
+      "min_ae_health": 0.22,
+      "min_if_health": 1.33,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 42
+    },
+    {
+      "date": "2026-10-31",
+      "day_label": "31 Oct",
+      "total_passes": 110,
+      "min_health": 0.66,
+      "min_ae_health": 0.66,
+      "min_if_health": 1.55,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 17
+    },
+    {
+      "date": "2026-11-01",
+      "day_label": "01 Nov",
+      "total_passes": 102,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.99,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 24
+    },
+    {
+      "date": "2026-11-02",
+      "day_label": "02 Nov",
+      "total_passes": 109,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 2.21,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 19
+    },
+    {
+      "date": "2026-11-03",
+      "day_label": "03 Nov",
+      "total_passes": 115,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 1,
+      "alert_count": 0,
+      "pattern_anomaly_count": 24
+    },
+    {
+      "date": "2026-11-04",
+      "day_label": "04 Nov",
+      "total_passes": 109,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 1,
+      "alert_count": 1,
+      "pattern_anomaly_count": 30
+    },
+    {
+      "date": "2026-11-05",
+      "day_label": "05 Nov",
+      "total_passes": 106,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 1.77,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 29
+    },
+    {
+      "date": "2026-11-06",
+      "day_label": "06 Nov",
+      "total_passes": 101,
+      "min_health": 0.44,
+      "min_ae_health": 0.44,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 23
+    },
+    {
+      "date": "2026-11-07",
+      "day_label": "07 Nov",
+      "total_passes": 108,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 29
+    },
+    {
+      "date": "2026-11-08",
+      "day_label": "08 Nov",
+      "total_passes": 119,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.44,
+      "watch_count": 0,
+      "alert_count": 1,
+      "pattern_anomaly_count": 31
+    },
+    {
+      "date": "2026-11-09",
+      "day_label": "09 Nov",
+      "total_passes": 112,
+      "min_health": 0.0,
+      "min_ae_health": 0.0,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 33
+    },
+    {
+      "date": "2026-11-10",
+      "day_label": "10 Nov",
+      "total_passes": 110,
+      "min_health": 0.66,
+      "min_ae_health": 0.66,
+      "min_if_health": 0.88,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 22
+    },
+    {
+      "date": "2026-11-11",
+      "day_label": "11 Nov",
+      "total_passes": 69,
+      "min_health": 0.66,
+      "min_ae_health": 0.66,
+      "min_if_health": 1.99,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 18
+    },
+    {
+      "date": "2026-11-12",
+      "day_label": "12 Nov",
+      "total_passes": 110,
+      "min_health": 0.66,
+      "min_ae_health": 0.66,
+      "min_if_health": 2.43,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 24
+    },
+    {
+      "date": "2026-11-13",
+      "day_label": "13 Nov",
+      "total_passes": 65,
+      "min_health": 0.66,
+      "min_ae_health": 0.66,
+      "min_if_health": 1.33,
+      "watch_count": 0,
+      "alert_count": 0,
+      "pattern_anomaly_count": 20
+    }
+  ]
+}

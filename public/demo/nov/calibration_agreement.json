@@ -1,0 +1,160 @@
+{
+  "title": "Waysides vs Manual Pyrometer Agreement",
+  "description": "Evaluation of manual infrared readings against HABD infrared bolometer readings across matched axles.",
+  "population": "All Valid Matched Axles across 4 sheets (HWH, MLDT, SDAH, ASN)",
+  "population_n": 127906,
+  "window_2026_10_01_to_2026_11_13": {
+    "date_range": "2026-10-01 to 2026-11-13",
+    "n_axle_pairs": 11829,
+    "mean_dev_degC": -1.12,
+    "median_dev_degC": -0.9,
+    "std_dev_degC": 3.08,
+    "p5_degC": -6.3,
+    "p95_degC": 3.5,
+    "count_abs_gt_5": 1238,
+    "share_abs_gt_5_pct": 10.47
+  },
+  "sheet_hwh": {
+    "sheet_name": "HWH (Howrah Division)",
+    "n_axle_pairs": 90142,
+    "mean_dev_degC": -1.27,
+    "median_dev_degC": -1.2,
+    "std_dev_degC": 2.9,
+    "p5_degC": -6.1,
+    "p95_degC": 3.2,
+    "count_abs_gt_5": 9039,
+    "share_abs_gt_5_pct": 10.03
+  },
+  "histogram": [
+    {
+      "bin": "< -15",
+      "count": 482
+    },
+    {
+      "bin": "-15 to -14",
+      "count": 185
+    },
+    {
+      "bin": "-14 to -13",
+      "count": 304
+    },
+    {
+      "bin": "-13 to -12",
+      "count": 372
+    },
+    {
+      "bin": "-12 to -11",
+      "count": 556
+    },
+    {
+      "bin": "-11 to -10",
+      "count": 685
+    },
+    {
+      "bin": "-10 to -9",
+      "count": 930
+    },
+    {
+      "bin": "-9 to -8",
+      "count": 1377
+    },
+    {
+      "bin": "-8 to -7",
+      "count": 2017
+    },
+    {
+      "bin": "-7 to -6",
+      "count": 2686
+    },
+    {
+      "bin": "-6 to -5",
+      "count": 3816
+    },
+    {
+      "bin": "-5 to -4",
+      "count": 5375
+    },
+    {
+      "bin": "-4 to -3",
+      "count": 8210
+    },
+    {
+      "bin": "-3 to -2",
+      "count": 14926
+    },
+    {
+      "bin": "-2 to -1",
+      "count": 25610
+    },
+    {
+      "bin": "-1 to 0",
+      "count": 27045
+    },
+    {
+      "bin": "0 to 1",
+      "count": 11430
+    },
+    {
+      "bin": "1 to 2",
+      "count": 7783
+    },
+    {
+      "bin": "2 to 3",
+      "count": 4587
+    },
+    {
+      "bin": "3 to 4",
+      "count": 3034
+    },
+    {
+      "bin": "4 to 5",
+      "count": 2014
+    },
+    {
+      "bin": "5 to 6",
+      "count": 1483
+    },
+    {
+      "bin": "6 to 7",
+      "count": 976
+    },
+    {
+      "bin": "7 to 8",
+      "count": 681
+    },
+    {
+      "bin": "8 to 9",
+      "count": 461
+    },
+    {
+      "bin": "9 to 10",
+      "count": 294
+    },
+    {
+      "bin": "10 to 11",
+      "count": 172
+    },
+    {
+      "bin": "11 to 12",
+      "count": 127
+    },
+    {
+      "bin": "12 to 13",
+      "count": 76
+    },
+    {
+      "bin": "13 to 14",
+      "count": 60
+    },
+    {
+      "bin": "14 to 15",
+      "count": 54
+    },
+    {
+      "bin": "> +15",
+      "count": 98
+    }
+  ],
+  "histogram_note": "2 records deviate by more than 100 C (likely entry errors); kept in N.",
+  "caveat": "Manual handheld infrared pyrometer readings may carry measurement noise (for example operator targeting angle, distance, bearing cooling). Conditioning on temperature bands produces opposite deviation signs above 50 °C (mean deviation -5.55 °C [N=3,348] when cut on manual > 50 °C vs +2.12 °C [N=1,753] when cut on HABD > 50 °C across all 127,906 matched axles) consistent with regression to the mean. Consequently, these calibration records do not support any claim that HABD infrared readings systematically under-read."
+}

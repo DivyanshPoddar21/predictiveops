@@ -1,0 +1,269 @@
+{
+  "mode": "frozen_eval",
+  "n_passes": 4412,
+  "date_range": {
+    "start": "2026-10-01 00:09:02",
+    "end": "2026-11-13 13:11:43",
+    "span_days": 43.54
+  },
+  "per_device_counts": {
+    "HABD-BGP-2": 1743,
+    "HABD-BGP-1": 1373,
+    "HABD-BHLE-1": 1296
+  },
+  "events": {
+    "autoencoder_gated_watch": {
+      "count": 13,
+      "rate": 0.0029,
+      "percentage": 0.29,
+      "wilson_95_ci_percent": [
+        0.17,
+        0.5
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "autoencoder_gated_alert": {
+      "count": 5,
+      "rate": 0.0011,
+      "percentage": 0.11,
+      "wilson_95_ci_percent": [
+        0.05,
+        0.27
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "isolation_forest_gated_watch": {
+      "count": 15,
+      "rate": 0.0034,
+      "percentage": 0.34,
+      "wilson_95_ci_percent": [
+        0.21,
+        0.56
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "isolation_forest_gated_alert": {
+      "count": 1,
+      "rate": 0.0002,
+      "percentage": 0.02,
+      "wilson_95_ci_percent": [
+        0.0,
+        0.13
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "combined_watch": {
+      "count": 10,
+      "rate": 0.0023,
+      "percentage": 0.23,
+      "wilson_95_ci_percent": [
+        0.12,
+        0.42
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "combined_alert": {
+      "count": 5,
+      "rate": 0.0011,
+      "percentage": 0.11,
+      "wilson_95_ci_percent": [
+        0.05,
+        0.27
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "pattern_anomaly": {
+      "count": 936,
+      "rate": 0.2121,
+      "percentage": 21.21,
+      "wilson_95_ci_percent": [
+        20.03,
+        22.45
+      ],
+      "zero_event_upper_bound_3_over_n": null
+    },
+    "static_rule_exceeded": {
+      "count": 0,
+      "rate": 0.0,
+      "percentage": 0.0,
+      "wilson_95_ci_percent": [
+        0.0,
+        0.09
+      ],
+      "zero_event_upper_bound_3_over_n": 0.0007
+    }
+  },
+  "drift_report": {
+    "device_rake_median_shifts": {
+      "HABD-BGP-1_BCN_FAMILY": {
+        "device": "HABD-BGP-1",
+        "rake_group": "BCN_FAMILY",
+        "eval_median_max_temp_degC": 36.62,
+        "baseline_median_max_temp_degC": 42.05,
+        "shift_degC": -5.43,
+        "count": 303
+      },
+      "HABD-BGP-1_ENGINE": {
+        "device": "HABD-BGP-1",
+        "rake_group": "ENGINE",
+        "eval_median_max_temp_degC": 29.61,
+        "baseline_median_max_temp_degC": 42.95,
+        "shift_degC": -13.34,
+        "count": 4
+      },
+      "HABD-BGP-1_FREIGHT_OTHER": {
+        "device": "HABD-BGP-1",
+        "rake_group": "FREIGHT_OTHER",
+        "eval_median_max_temp_degC": 38.43,
+        "baseline_median_max_temp_degC": 42.27,
+        "shift_degC": -3.84,
+        "count": 217
+      },
+      "HABD-BGP-1_ICF": {
+        "device": "HABD-BGP-1",
+        "rake_group": "ICF",
+        "eval_median_max_temp_degC": 39.79,
+        "baseline_median_max_temp_degC": 47.47,
+        "shift_degC": -7.68,
+        "count": 289
+      },
+      "HABD-BGP-1_LHB": {
+        "device": "HABD-BGP-1",
+        "rake_group": "LHB",
+        "eval_median_max_temp_degC": 38.43,
+        "baseline_median_max_temp_degC": 45.89,
+        "shift_degC": -7.46,
+        "count": 314
+      },
+      "HABD-BGP-1_UNKNOWN": {
+        "device": "HABD-BGP-1",
+        "rake_group": "UNKNOWN",
+        "eval_median_max_temp_degC": 34.95,
+        "baseline_median_max_temp_degC": 52.0,
+        "shift_degC": -17.05,
+        "count": 246
+      },
+      "HABD-BGP-2_BCN_FAMILY": {
+        "device": "HABD-BGP-2",
+        "rake_group": "BCN_FAMILY",
+        "eval_median_max_temp_degC": 46.57,
+        "baseline_median_max_temp_degC": 56.06,
+        "shift_degC": -9.49,
+        "count": 299
+      },
+      "HABD-BGP-2_ENGINE": {
+        "device": "HABD-BGP-2",
+        "rake_group": "ENGINE",
+        "eval_median_max_temp_degC": 33.23,
+        "baseline_median_max_temp_degC": 42.5,
+        "shift_degC": -9.27,
+        "count": 17
+      },
+      "HABD-BGP-2_FREIGHT_OTHER": {
+        "device": "HABD-BGP-2",
+        "rake_group": "FREIGHT_OTHER",
+        "eval_median_max_temp_degC": 44.76,
+        "baseline_median_max_temp_degC": 56.97,
+        "shift_degC": -12.21,
+        "count": 175
+      },
+      "HABD-BGP-2_ICF": {
+        "device": "HABD-BGP-2",
+        "rake_group": "ICF",
+        "eval_median_max_temp_degC": 40.69,
+        "baseline_median_max_temp_degC": 47.92,
+        "shift_degC": -7.23,
+        "count": 462
+      },
+      "HABD-BGP-2_LHB": {
+        "device": "HABD-BGP-2",
+        "rake_group": "LHB",
+        "eval_median_max_temp_degC": 40.01,
+        "baseline_median_max_temp_degC": 47.25,
+        "shift_degC": -7.24,
+        "count": 658
+      },
+      "HABD-BGP-2_UNKNOWN": {
+        "device": "HABD-BGP-2",
+        "rake_group": "UNKNOWN",
+        "eval_median_max_temp_degC": 41.14,
+        "baseline_median_max_temp_degC": 52.56,
+        "shift_degC": -11.42,
+        "count": 103
+      },
+      "HABD-BGP-2_VANDEBHARAT": {
+        "device": "HABD-BGP-2",
+        "rake_group": "VANDEBHARAT",
+        "eval_median_max_temp_degC": 37.3,
+        "baseline_median_max_temp_degC": 48.38,
+        "shift_degC": -11.08,
+        "count": 29
+      },
+      "HABD-BHLE-1_BCN_FAMILY": {
+        "device": "HABD-BHLE-1",
+        "rake_group": "BCN_FAMILY",
+        "eval_median_max_temp_degC": 45.44,
+        "baseline_median_max_temp_degC": 52.0,
+        "shift_degC": -6.56,
+        "count": 40
+      },
+      "HABD-BHLE-1_ENGINE": {
+        "device": "HABD-BHLE-1",
+        "rake_group": "ENGINE",
+        "eval_median_max_temp_degC": 36.16,
+        "baseline_median_max_temp_degC": 42.72,
+        "shift_degC": -6.55,
+        "count": 4
+      },
+      "HABD-BHLE-1_FREIGHT_OTHER": {
+        "device": "HABD-BHLE-1",
+        "rake_group": "FREIGHT_OTHER",
+        "eval_median_max_temp_degC": 44.53,
+        "baseline_median_max_temp_degC": 46.57,
+        "shift_degC": -2.04,
+        "count": 82
+      },
+      "HABD-BHLE-1_ICF": {
+        "device": "HABD-BHLE-1",
+        "rake_group": "ICF",
+        "eval_median_max_temp_degC": 41.14,
+        "baseline_median_max_temp_degC": 47.25,
+        "shift_degC": -6.11,
+        "count": 716
+      },
+      "HABD-BHLE-1_LHB": {
+        "device": "HABD-BHLE-1",
+        "rake_group": "LHB",
+        "eval_median_max_temp_degC": 38.88,
+        "baseline_median_max_temp_degC": 44.76,
+        "shift_degC": -5.88,
+        "count": 379
+      },
+      "HABD-BHLE-1_UNKNOWN": {
+        "device": "HABD-BHLE-1",
+        "rake_group": "UNKNOWN",
+        "eval_median_max_temp_degC": 45.21,
+        "baseline_median_max_temp_degC": 43.4,
+        "shift_degC": 1.81,
+        "count": 1
+      },
+      "HABD-BHLE-1_VANDEBHARAT": {
+        "device": "HABD-BHLE-1",
+        "rake_group": "VANDEBHARAT",
+        "eval_median_max_temp_degC": 37.98,
+        "baseline_median_max_temp_degC": 44.31,
+        "shift_degC": -6.33,
+        "count": 74
+      }
+    },
+    "share_of_passes_in_unseen_rake_groups": 0.0,
+    "speed_range_kmh": {
+      "min": 0.32,
+      "max": 43200.0,
+      "mean": 51.41,
+      "median": 25.7,
+      "p5": 9.4,
+      "p95": 56.99
+    }
+  }
+}

@@ -759,11 +759,12 @@ def build_aggregates(extracted_pairs, sheet_accounting, bgp_oct_nov_rows, date_b
         }
     }
 
-    # Histogram bins (-15 to +15 in 1 C bins, plus tails)
-    bins = list(range(-15, 16))
-    hist_counts, _ = np.histogram(all_devs, bins=[-100] + bins + [100])
+    # Histogram bins (-15 to +15 in 1 C bins, plus explicit overflow bins "< -15" and "> +15")
+    all_devs_arr = np.array(all_devs, dtype=float)
+    bins = [-np.inf] + list(range(-15, 16)) + [np.inf]
+    hist_counts, _ = np.histogram(all_devs_arr, bins=bins)
     histogram = []
-    labels = ["<-15"] + [f"{b} to {b+1}" for b in range(-15, 15)] + [">15"]
+    labels = ["< -15"] + [f"{b} to {b+1}" for b in range(-15, 15)] + ["> +15"]
     for label, count in zip(labels, hist_counts):
         histogram.append({"bin": label, "count": int(count)})
 
@@ -780,15 +781,16 @@ def build_aggregates(extracted_pairs, sheet_accounting, bgp_oct_nov_rows, date_b
         )
     }
 
+    n_extreme_gt_100 = int(np.sum(np.abs(all_devs_arr) > 100.0))
+    m_hi = stats_bands["bands_by_manual"]["above_50C"]
+    h_hi = stats_bands["bands_by_habd"]["above_50C"]
     caveat = (
-        "Calibration deviations represent the difference between wayside HABD infrared bolometer readings and "
-        "manual infrared handheld pyrometer readings (HABD - Manual). Deviations reflect combined uncertainties, "
-        "including handheld emissivity variations, operator targeting distance/angle jitter, and bearing cooling "
-        "between train pass and yard inspection. Deviations must NOT be interpreted as pure HABD measurement error. "
-        "Crucially, manual temperature bands (<30°C, 30-50°C, >50°C) and HABD temperature bands (<30°C, 30-50°C, >50°C) "
-        "give opposite signs above 50°C (mean deviation -3.73°C when cut on Manual > 50°C vs +4.84°C when cut on HABD > 50°C). "
-        "This is an artifact of conditioning on noisy observations (regression to the mean / selection bias), so no claim "
-        "of HABD under-reading is made."
+        "Manual handheld infrared pyrometer readings may carry measurement noise (for example operator "
+        "targeting angle, distance, bearing cooling). Conditioning on "
+        f"temperature bands produces opposite deviation signs above 50 °C (mean deviation {m_hi['mean']:.2f} °C "
+        f"[N={m_hi['n']:,}] when cut on manual > 50 °C vs {h_hi['mean']:+.2f} °C [N={h_hi['n']:,}] when cut on "
+        f"HABD > 50 °C across all {stats_overall['n']:,} matched axles) consistent with regression to the mean. "
+        "Consequently, these calibration records do not support any claim that HABD infrared readings systematically under-read."
     )
 
     out = {
@@ -815,7 +817,10 @@ def build_aggregates(extracted_pairs, sheet_accounting, bgp_oct_nov_rows, date_b
         "bhagalpur_bgp": stats_bgp,
         "temperature_bands": stats_bands,
         "matching_test": matching_summary,
+        "population": "All Valid Matched Axles across 4 sheets (HWH, MLDT, SDAH, ASN)",
+        "population_n": len(extracted_pairs),
         "histogram": histogram,
+        "histogram_note": f"{n_extreme_gt_100} records deviate by more than 100 C (likely entry errors); kept in N.",
         "caveat": caveat
     }
     return out
@@ -862,7 +867,8 @@ def audit_json_privacy(json_path):
         "Selection", "Bias", "Claim", "Under", "Reading", "Made", "Mean", "Median", "Standard",
         "Bhagalpur", "October", "November", "February", "March", "April", "May", "June",
         "July", "August", "September", "December", "Title", "Source", "Generated", "Variable",
-        "Rule", "Count", "Share", "Histogram", "Matching", "Test", "Caveat", "This"
+        "Rule", "Count", "Share", "Histogram", "Matching", "Test", "Caveat", "This",
+        "All", "Matched", "Axles", "Consequently"
     }
 
     suspicious_names = [w for w in words if w not in known_words]
@@ -876,7 +882,7 @@ def main():
 
     OUTPUT_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(OUTPUT_JSON_PATH, "w", encoding="utf-8") as f:
-        json.dump(aggregates, f, indent=2)
+        json.dump(aggregates, f, indent=2, ensure_ascii=False)
 
     print(f"\n[OK] Wrote aggregates to: {OUTPUT_JSON_PATH.as_posix()}")
 

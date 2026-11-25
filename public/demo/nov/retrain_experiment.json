@@ -1,0 +1,97 @@
+{
+  "title": "Retraining Experiment (Comparative Audit)",
+  "status": "RESEARCH ONLY – NOT PRODUCTION",
+  "reference_model": "Frozen Review-2 models remain production reference.",
+  "conclusion": "Retraining recalibrated the scores; gated detection and alert rates are not distinguishable. The frozen models remain the reference.",
+  "test_slice_999": {
+    "n_test": 999,
+    "date_range": "2026-11-04 04:28:38 to 2026-11-13 13:11:43",
+    "frozen": {
+      "gated": {
+        "normal": 996,
+        "watch": 1,
+        "alert": 2,
+        "flags": 3
+      },
+      "ungated": {
+        "normal": 742,
+        "watch": 207,
+        "alert": 50,
+        "flags": 257
+      }
+    },
+    "candidate": {
+      "gated": {
+        "normal": 989,
+        "watch": 7,
+        "alert": 3,
+        "flags": 10
+      },
+      "ungated": {
+        "normal": 904,
+        "watch": 64,
+        "alert": 31,
+        "flags": 95
+      }
+    }
+  },
+  "stress_test_480_trials": {
+    "n_trials": 480,
+    "title": "Synthetic temperature-ramp stress test",
+    "subtitle": "Synthetic temperature rise injected into real HABD sequences; not a bearing-failure model.",
+    "combined_gated": {
+      "frozen": {
+        "detected": 353,
+        "rate_pct": 73.54,
+        "ci_95": [
+          69.42,
+          77.29
+        ]
+      },
+      "candidate": {
+        "detected": 369,
+        "rate_pct": 76.88,
+        "ci_95": [
+          72.9,
+          80.42
+        ]
+      }
+    },
+    "ae_gated": {
+      "frozen": {
+        "detected": 352,
+        "rate_pct": 73.33,
+        "ci_95": [
+          69.2,
+          77.09
+        ]
+      },
+      "candidate": {
+        "detected": 319,
+        "rate_pct": 66.46,
+        "ci_95": [
+          62.12,
+          70.54
+        ]
+      }
+    },
+    "if_gated": {
+      "frozen": {
+        "detected": 182,
+        "rate_pct": 37.92,
+        "ci_95": [
+          33.69,
+          42.34
+        ]
+      },
+      "candidate": {
+        "detected": 364,
+        "rate_pct": 75.83,
+        "ci_95": [
+          71.81,
+          79.45
+        ]
+      }
+    }
+  }
+}

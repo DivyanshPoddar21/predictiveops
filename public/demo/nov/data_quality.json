@@ -1,0 +1,96 @@
+{
+  "title": "Data-Quality & Telemetry Audit",
+  "duplicates_dropped": 3,
+  "duplicates_description": "3 duplicate rows removed on (DeviceID, Time) collision across datasets.",
+  "speed_replaced": 24,
+  "speed_breakdown": {
+    "june": 4,
+    "november": 20,
+    "total": 24,
+    "rule": "Speed values > 130 km/h or missing/negative replaced by group median."
+  },
+  "flat_sensor_flags": {
+    "june": 11,
+    "november": 190,
+    "november_train": 174,
+    "november_test": 16,
+    "combined_total": 201,
+    "excluded_from_fitting": 185,
+    "combined_train_passes": 3996,
+    "clean_train_passes": 3811,
+    "rule": "Suspect_Flat_Sensor flagged when |Left - Right| < 0.3 °C and both temperatures between 34 °C and 36 °C.",
+    "summary": "11 June, 190 Nov (174 train, 16 test); 185 (11 June + 174 Nov) excluded from 3,996 train -> 3,811 clean.",
+    "note": "In the combined retrain experiment (3,996 train / 999 test), 185 training passes (11 June + 174 November) were excluded from fitting, leaving 3,811 clean training passes (16 flagged November passes fell in test)."
+  },
+  "bgp2_gap": {
+    "date": "2026-11-11",
+    "duration_hours": 20.8,
+    "device": "HABD-BGP-2",
+    "description": "HABD-BGP-2 telemetry gap on 11 November 2026 lasting 20.8 hours."
+  },
+  "unseen_rake_codes": {
+    "total_unseen_passes": 71,
+    "locomotive_unseen_passes": 54,
+    "locomotive_total_unseen_passes": 57,
+    "note": "Locomotive codes such as WDG-4/WDP-4 and WAP-7/WAG-9/WAG-7 map to FREIGHT_OTHER under the frozen mapping (static alarm above 90 °C).",
+    "codes": [
+      "WDG-4/WDP-4",
+      "WAP-7/WAG-9/WAG-7",
+      "BCBFG",
+      "BLLB",
+      "BTPGLN",
+      "BOYEL",
+      "WAG-12",
+      "WAG-5/WAM-4",
+      "WDM-3A/WDG-3A"
+    ],
+    "breakdown": [
+      {
+        "code": "WDG-4/WDP-4",
+        "count": 29,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "WAP-7/WAG-9/WAG-7",
+        "count": 25,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "BCBFG",
+        "count": 8,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "BLLB",
+        "count": 4,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "BTPGLN",
+        "count": 1,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "BOYEL",
+        "count": 1,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "WAG-12",
+        "count": 1,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "WAG-5/WAM-4",
+        "count": 1,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      },
+      {
+        "code": "WDM-3A/WDG-3A",
+        "count": 1,
+        "frozen_rake_group": "FREIGHT_OTHER"
+      }
+    ],
+    "description": "Rake type codes in November that never occur in the June workbook, with counts and mapped frozen Rake_Group."
+  }
+}

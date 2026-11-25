@@ -1,7 +1,7 @@
 {
   "export_timestamp": "2026-10-26T04:39:17.292050+00:00",
   "git_commit": "f00c7d76e1f18f479b8c5bae5362e27f47575680",
-  "file_count": 81,
+  "file_count": 107,
   "files": [
     "alerts.json",
     "devices.json",
@@ -83,6 +83,32 @@
     "sim_HABD-BHLE-1_right_30_30.json",
     "sim_HABD-BHLE-1_right_40_10.json",
     "sim_HABD-BHLE-1_right_40_20.json",
-    "sim_HABD-BHLE-1_right_40_30.json"
+    "sim_HABD-BHLE-1_right_40_30.json",
+    "nov/calibration_agreement.json",
+    "nov/data_quality.json",
+    "nov/inspected_event.json",
+    "nov/overview.json",
+    "nov/passes_HABD-BGP-1_week40.json",
+    "nov/passes_HABD-BGP-1_week41.json",
+    "nov/passes_HABD-BGP-1_week42.json",
+    "nov/passes_HABD-BGP-1_week43.json",
+    "nov/passes_HABD-BGP-1_week44.json",
+    "nov/passes_HABD-BGP-1_week45.json",
+    "nov/passes_HABD-BGP-1_week46.json",
+    "nov/passes_HABD-BGP-2_week40.json",
+    "nov/passes_HABD-BGP-2_week41.json",
+    "nov/passes_HABD-BGP-2_week42.json",
+    "nov/passes_HABD-BGP-2_week43.json",
+    "nov/passes_HABD-BGP-2_week44.json",
+    "nov/passes_HABD-BGP-2_week45.json",
+    "nov/passes_HABD-BGP-2_week46.json",
+    "nov/passes_HABD-BHLE-1_week40.json",
+    "nov/passes_HABD-BHLE-1_week41.json",
+    "nov/passes_HABD-BHLE-1_week42.json",
+    "nov/passes_HABD-BHLE-1_week43.json",
+    "nov/passes_HABD-BHLE-1_week44.json",
+    "nov/passes_HABD-BHLE-1_week45.json",
+    "nov/passes_HABD-BHLE-1_week46.json",
+    "nov/retrain_experiment.json"
   ]
 }
