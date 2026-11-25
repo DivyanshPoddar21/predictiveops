@@ -1336,8 +1336,8 @@
                     <span class="research-badge">Research Only – Not Production</span>
                 </div>
                 <div class="retrain-conclusion">
-                    <strong>Audit Conclusion:</strong> Retraining recalibrated the scores; gated detection and alert
-                    rates are not distinguishable. The frozen models remain the reference.
+                    <strong>Audit Conclusion:</strong> Retraining recalibrated the scores; combined gated detection and alert
+                    rates are not statistically distinguishable. The frozen models remain the reference.
                 </div>
                 <div class="comparison-table-wrap">
                     <table class="comparison-table">
@@ -1363,7 +1363,7 @@
                                 <td>Gated Flags (Alert / Watch)</td>
                                 <td><strong>3</strong> (2 Alert, 1 Watch)</td>
                                 <td><strong>10</strong> (3 Alert, 7 Watch)</td>
-                                <td>Comparable gated detection; no false alarm spike</td>
+                                <td>Candidate flags more passes (10 vs 3); intervals overlap, difference not statistically distinguishable.</td>
                             </tr>
                             <tr>
                                 <td>Ungated Flags</td>
@@ -1382,13 +1382,13 @@
                                 <td>Autoencoder Gated Detection</td>
                                 <td>73.3% [69.2, 77.1]</td>
                                 <td>66.5% [62.1, 70.5]</td>
-                                <td>Frozen AE maintains higher sensitivity</td>
+                                <td>Frozen AE point estimate higher; intervals overlap.</td>
                             </tr>
                             <tr>
                                 <td>Isolation Forest Gated Detection</td>
                                 <td>37.9% [33.7, 42.3]</td>
                                 <td>75.8% [71.8, 79.4]</td>
-                                <td>Candidate IF learned wider multi-month baselines</td>
+                                <td>Large difference (intervals do not overlap); likely reflects the wider training baselines (not tested).</td>
                             </tr>
                         </tbody>
                     </table>
@@ -2525,14 +2525,17 @@
                 mainChart.data.datasets[0].pointRadius = 3;
                 mainChart.data.datasets[0].borderWidth = 2;
                 mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
+                mainChart.data.datasets[1].hidden = false;
                 mainChart.data.datasets[1].data = scoredPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
                 mainChart.data.datasets[1].pointRadius = 3;
                 mainChart.data.datasets[1].borderWidth = 2.2;
                 mainChart.data.datasets[2].label = 'AE Health Index';
+                mainChart.data.datasets[2].hidden = false;
                 mainChart.data.datasets[2].data = scoredPasses.map(p => p.aeHealth);
                 mainChart.data.datasets[2].pointRadius = 2;
                 mainChart.data.datasets[2].borderWidth = 1.6;
                 mainChart.data.datasets[3].label = 'IF Health Index';
+                mainChart.data.datasets[3].hidden = false;
                 mainChart.data.datasets[3].data = scoredPasses.map(p => p.ifHealth);
                 mainChart.data.datasets[3].pointRadius = 2;
                 mainChart.data.datasets[3].borderWidth = 1.6;
@@ -2555,28 +2558,21 @@
             const isDailyView = (weekVal === 'all' && !selectedDayFilter && !replayRunning);
 
             if (isDailyView) {
-                if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time (All Weeks: Daily Max Temp & Daily Min HI)';
-                if (subEl) subEl.textContent = 'Daily aggregates across 44 days; select a specific week or click a day above to inspect per-pass data. Alert and Watch passes are marked as points.';
+                if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time (All Weeks: Daily Max Temp)';
+                if (subEl) subEl.textContent = 'Daily max temperature across 44 days with thresholds and Alert/Watch pass markers; select a specific week or click a day above for per-pass Health Index lines.';
 
                 const dayMap = new Map();
                 scoredPasses.forEach(p => {
                     const dayKey = p.time.slice(0, 10);
-                    const minHi = Math.min(p.aeHealth, p.ifHealth);
                     if (!dayMap.has(dayKey)) {
                         dayMap.set(dayKey, {
                             date: dayKey,
                             label: formatDayShort(dayKey),
                             maxTemp: p.maxTemp,
-                            minHI: minHi,
-                            minAE: p.aeHealth,
-                            minIF: p.ifHealth,
                         });
                     } else {
                         const d = dayMap.get(dayKey);
                         if (p.maxTemp > d.maxTemp) d.maxTemp = p.maxTemp;
-                        if (minHi < d.minHI) d.minHI = minHi;
-                        if (p.aeHealth < d.minAE) d.minAE = p.aeHealth;
-                        if (p.ifHealth < d.minIF) d.minIF = p.ifHealth;
                     }
                 });
 
@@ -2595,18 +2591,12 @@
                 mainChart.data.datasets[0].data = dailyEntries.map(d => d.maxTemp);
                 mainChart.data.datasets[0].pointRadius = 2.5;
                 mainChart.data.datasets[0].borderWidth = 2;
-                mainChart.data.datasets[1].label = 'Daily Min Health Index';
-                mainChart.data.datasets[1].data = dailyEntries.map(d => d.minHI);
-                mainChart.data.datasets[1].pointRadius = 2.5;
-                mainChart.data.datasets[1].borderWidth = 2.2;
-                mainChart.data.datasets[2].label = 'Daily Min AE HI';
-                mainChart.data.datasets[2].data = dailyEntries.map(d => d.minAE);
-                mainChart.data.datasets[2].pointRadius = 0;
-                mainChart.data.datasets[2].borderWidth = 1.6;
-                mainChart.data.datasets[3].label = 'Daily Min IF HI';
-                mainChart.data.datasets[3].data = dailyEntries.map(d => d.minIF);
-                mainChart.data.datasets[3].pointRadius = 0;
-                mainChart.data.datasets[3].borderWidth = 1.6;
+                mainChart.data.datasets[1].hidden = true;
+                mainChart.data.datasets[1].data = [];
+                mainChart.data.datasets[2].hidden = true;
+                mainChart.data.datasets[2].data = [];
+                mainChart.data.datasets[3].hidden = true;
+                mainChart.data.datasets[3].data = [];
                 mainChart.data.datasets[4].data = dailyEntries.map(() => 5);
                 mainChart.data.datasets[5].data = dailyEntries.map(() => 1);
                 mainChart.data.datasets[6].label = 'Static Limit 90°C (Freight)';
@@ -2645,14 +2635,17 @@
                 mainChart.data.datasets[0].pointRadius = dense ? 0 : 2.5;
                 mainChart.data.datasets[0].borderWidth = dense ? 1.5 : 2;
                 mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
+                mainChart.data.datasets[1].hidden = false;
                 mainChart.data.datasets[1].data = visiblePasses.map(p => Math.min(p.aeHealth, p.ifHealth));
                 mainChart.data.datasets[1].pointRadius = dense ? 0 : 2.2;
                 mainChart.data.datasets[1].borderWidth = dense ? 1.1 : 2;
                 mainChart.data.datasets[2].label = 'AE Health Index';
+                mainChart.data.datasets[2].hidden = false;
                 mainChart.data.datasets[2].data = visiblePasses.map(p => p.aeHealth);
                 mainChart.data.datasets[2].pointRadius = 0;
                 mainChart.data.datasets[2].borderWidth = dense ? 0.9 : 1.4;
                 mainChart.data.datasets[3].label = 'IF Health Index';
+                mainChart.data.datasets[3].hidden = false;
                 mainChart.data.datasets[3].data = visiblePasses.map(p => p.ifHealth);
                 mainChart.data.datasets[3].pointRadius = 0;
                 mainChart.data.datasets[3].borderWidth = dense ? 0.9 : 1.4;

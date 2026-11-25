@@ -428,4 +428,22 @@ def test_ui_round5_structure_in_html():
     assert '<span>Inspected Event: 2026-11-08 13:17:56 HABD-BGP-1 (Train <span id="ievTrain">T-024</span>)</span>' in html_text
 
 
+def test_ui_round6_retraining_notes_conclusion_and_all_weeks_chart():
+    """Round 6: Verify updated retraining notes, audit conclusion, and All Weeks chart HI removal."""
+    html_text = (PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
+    norm_html = " ".join(html_text.split())
+
+    assert "no false alarm spike" not in html_text.lower()
+    assert "Candidate flags more passes (10 vs 3); intervals overlap, difference not statistically distinguishable." in norm_html
+    assert "Frozen AE point estimate higher; intervals overlap." in norm_html
+    assert "Large difference (intervals do not overlap); likely reflects the wider training baselines (not tested)." in norm_html
+    assert "Retraining recalibrated the scores; combined gated detection and alert rates are not statistically distinguishable. The frozen models remain the reference." in norm_html
+
+    # Verify All Weeks daily mode hides datasets 1, 2, 3 (Daily Min HI / AE / IF)
+    assert "mainChart.data.datasets[1].hidden = true;" in html_text
+    assert "mainChart.data.datasets[2].hidden = true;" in html_text
+    assert "mainChart.data.datasets[3].hidden = true;" in html_text
+
+
+
 
