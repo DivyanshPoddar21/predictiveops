@@ -1657,6 +1657,7 @@
         let simChart = null;
         let calHistChart = null;
         let replayRunning = false;
+        let novReplayChartActive = false;
         let replayTimeout = null;
         let replaySessionId = 0;
         let scoredPasses = [];  // Array of passes for chart & table
@@ -2132,6 +2133,7 @@
             if (dsSelect && dsSelect.value !== dataset) dsSelect.value = dataset;
 
             stopReplay();
+            novReplayChartActive = false;
             document.getElementById('replayStatus').textContent = '';
             closeDetailModal();
 
@@ -2670,6 +2672,7 @@
 
         function onNovWeekChange() {
             stopReplay();
+            novReplayChartActive = false;
             clearReplayStatus(false);
             passesLoadToken += 1;
             if (passesAbortController) passesAbortController.abort();
@@ -2682,6 +2685,7 @@
 
         function filterByDay(dateStr) {
             clearReplayStatus(true);
+            novReplayChartActive = false;
             if (selectedDayFilter === dateStr) {
                 selectedDayFilter = null;
                 document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
@@ -2700,6 +2704,7 @@
 
         function clearDayFilter() {
             clearReplayStatus(true);
+            novReplayChartActive = false;
             selectedDayFilter = null;
             document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
             currentPage = 1;
@@ -2708,12 +2713,14 @@
         }
 
         function clearWeekFilter() {
+            novReplayChartActive = false;
             document.getElementById('novWeekSelect').value = 'all';
             onNovWeekChange();
         }
 
         function clearDeviceFilter() {
             stopReplay();
+            novReplayChartActive = false;
             clearReplayStatus(false);
             document.getElementById('deviceSelect').value = 'all';
             onDeviceChange();
@@ -2940,10 +2947,51 @@
                 : 20;
         }
 
+        function selectVisualEnvelopePasses(visiblePasses, maxBuckets = 220) {
+            const n = visiblePasses.length;
+            if (n <= 600) return visiblePasses;
+
+            const chosen = new Set();
+            const bucketSize = n / maxBuckets;
+            for (let b = 0; b < maxBuckets; b++) {
+                const start = Math.floor(b * bucketSize);
+                const end = (b === maxBuckets - 1) ? n : Math.min(n, Math.floor((b + 1) * bucketSize));
+                if (start >= end) continue;
+
+                let minTempIdx = start;
+                let maxTempIdx = start;
+                let minHiIdx = start;
+                let minAeIdx = start;
+                let minIfIdx = start;
+                for (let i = start; i < end; i++) {
+                    const p = visiblePasses[i];
+                    if (p.maxTemp < visiblePasses[minTempIdx].maxTemp) minTempIdx = i;
+                    if (p.maxTemp > visiblePasses[maxTempIdx].maxTemp) maxTempIdx = i;
+                    const hi = Math.min(p.aeHealth, p.ifHealth);
+                    const curHi = Math.min(visiblePasses[minHiIdx].aeHealth, visiblePasses[minHiIdx].ifHealth);
+                    if (hi < curHi) minHiIdx = i;
+                    if (p.aeHealth < visiblePasses[minAeIdx].aeHealth) minAeIdx = i;
+                    if (p.ifHealth < visiblePasses[minIfIdx].ifHealth) minIfIdx = i;
+                    if (p.tier === 'Alert' || p.tier === 'Watch') chosen.add(i);
+                }
+                chosen.add(minTempIdx);
+                chosen.add(maxTempIdx);
+                chosen.add(minHiIdx);
+                chosen.add(minAeIdx);
+                chosen.add(minIfIdx);
+            }
+            chosen.add(0);
+            chosen.add(n - 1);
+
+            const indices = Array.from(chosen).sort((a, b) => a - b);
+            return indices.map(i => visiblePasses[i]);
+        }
+
         function updateChart() {
             const titleEl = document.getElementById('mainChartTitle');
             const subEl = document.getElementById('mainChartSubtitle');
             const weekVal = document.getElementById('novWeekSelect') ? document.getElementById('novWeekSelect').value : 'all';
+            const devVal = document.getElementById('deviceSelect') ? document.getElementById('deviceSelect').value : 'all';
 
             if (currentDataset === 'june') {
                 if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time';
@@ -2955,22 +3003,34 @@
                 mainChart.data.datasets[0].label = 'Max Temp (°C)';
                 mainChart.data.datasets[0].data = juneTemps;
                 mainChart.data.datasets[0].pointRadius = 3;
+                mainChart.data.datasets[0].pointHitRadius = 6;
+                mainChart.data.datasets[0].pointHoverRadius = 4;
                 mainChart.data.datasets[0].borderWidth = 2;
+                mainChart.data.datasets[0].tension = 0.2;
                 mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
                 mainChart.data.datasets[1].hidden = false;
                 mainChart.data.datasets[1].data = scoredPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
                 mainChart.data.datasets[1].pointRadius = 3;
+                mainChart.data.datasets[1].pointHitRadius = 6;
+                mainChart.data.datasets[1].pointHoverRadius = 4;
                 mainChart.data.datasets[1].borderWidth = 2.2;
+                mainChart.data.datasets[1].tension = 0.2;
                 mainChart.data.datasets[2].label = 'AE Health Index';
                 mainChart.data.datasets[2].hidden = false;
                 mainChart.data.datasets[2].data = scoredPasses.map(p => p.aeHealth);
                 mainChart.data.datasets[2].pointRadius = 2;
+                mainChart.data.datasets[2].pointHitRadius = 6;
+                mainChart.data.datasets[2].pointHoverRadius = 4;
                 mainChart.data.datasets[2].borderWidth = 1.6;
+                mainChart.data.datasets[2].tension = 0.2;
                 mainChart.data.datasets[3].label = 'IF Health Index';
                 mainChart.data.datasets[3].hidden = false;
                 mainChart.data.datasets[3].data = scoredPasses.map(p => p.ifHealth);
                 mainChart.data.datasets[3].pointRadius = 2;
+                mainChart.data.datasets[3].pointHitRadius = 6;
+                mainChart.data.datasets[3].pointHoverRadius = 4;
                 mainChart.data.datasets[3].borderWidth = 1.6;
+                mainChart.data.datasets[3].tension = 0.2;
                 mainChart.data.datasets[4].data = scoredPasses.map(() => 5);
                 mainChart.data.datasets[5].data = scoredPasses.map(() => 1);
                 mainChart.data.datasets[6].label = 'Static Limit (°C)';
@@ -2986,12 +3046,14 @@
                 return;
             }
 
-            // November mode: All Weeks -> Daily aggregation; Single Week or Single Day -> Per-Pass
-            const isDailyView = (weekVal === 'all' && !selectedDayFilter);
+            // November mode:
+            // - All Detectors + All Weeks static overview -> Daily Max Temp overview
+            // - Any Replay (including All Weeks), Single Detector + All Weeks, Single Week, or Single Day -> Per-Pass chart
+            const isDailyView = (devVal === 'all' && weekVal === 'all' && !selectedDayFilter && !replayRunning && !novReplayChartActive);
 
             if (isDailyView) {
                 if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time (All Weeks: Daily Max Temp)';
-                if (subEl) subEl.textContent = 'Daily max temperature across 44 days with thresholds and Alert/Watch pass markers; select a specific week or click a day above for per-pass Health Index lines.';
+                if (subEl) subEl.textContent = 'Daily max temperature across 44 days with thresholds and Alert/Watch pass markers; click Replay Passes, choose one detector, select a week, or click a day above for per-pass Health Index lines.';
 
                 const dayMap = new Map();
                 scoredPasses.forEach(p => {
@@ -3026,7 +3088,10 @@
                 mainChart.data.datasets[0].label = 'Daily Max Temp (°C)';
                 mainChart.data.datasets[0].data = dailyTemps;
                 mainChart.data.datasets[0].pointRadius = 2.5;
+                mainChart.data.datasets[0].pointHitRadius = 6;
+                mainChart.data.datasets[0].pointHoverRadius = 4;
                 mainChart.data.datasets[0].borderWidth = 2;
+                mainChart.data.datasets[0].tension = 0.2;
                 mainChart.data.datasets[1].hidden = true;
                 mainChart.data.datasets[1].data = [];
                 mainChart.data.datasets[2].hidden = true;
@@ -3049,51 +3114,70 @@
                 const visiblePasses = selectedDayFilter
                     ? scoredPasses.filter(p => p.time.startsWith(selectedDayFilter))
                     : scoredPasses;
-                const scopeLabel = replayRunning
-                    ? 'Replay'
-                    : (selectedDayFilter ? `Day ${selectedDayFilter}` : `Week ${weekVal}`);
-                if (titleEl) titleEl.textContent = `Temperature & Health Index Over Time (${scopeLabel} — Per-Pass)`;
-                if (subEl) subEl.textContent = `${visiblePasses.length} passes plotted individually; Alert and Watch passes are marked as points.`;
+                const scopeBase = selectedDayFilter
+                    ? `Day ${selectedDayFilter}`
+                    : (weekVal === 'all' ? (devVal === 'all' ? 'All Weeks, All Detectors' : `All Weeks, ${devVal}`) : `Week ${weekVal}`);
+                const scopeLabel = replayRunning ? `${scopeBase} Replay` : scopeBase;
+                const plotPasses = selectVisualEnvelopePasses(visiblePasses);
+                const downsampled = plotPasses.length < visiblePasses.length;
 
-                const labels = visiblePasses.map(p => formatDateTime(p.time));
-                const passTemps = visiblePasses.map(p => p.maxTemp);
+                if (titleEl) titleEl.textContent = `Temperature & Health Index Over Time (${scopeLabel} — Per-Pass)`;
+                if (subEl) {
+                    subEl.textContent = downsampled
+                        ? `${visiblePasses.length} passes plotted chronologically (${plotPasses.length} visual min/max/flagged envelope points; all Alert & Watch markers and counters exact).`
+                        : `${visiblePasses.length} passes plotted individually; Alert and Watch passes are marked as points.`;
+                }
+
+                const labels = plotPasses.map(p => formatDateTime(p.time));
+                const passTemps = plotPasses.map(p => p.maxTemp);
                 applyTempAxisBounds(passTemps);
                 const alertPoints = [];
                 const watchPoints = [];
-                visiblePasses.forEach(p => {
-                    const lbl = formatDateTime(p.time);
-                    if (p.tier === 'Alert') alertPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
-                    else if (p.tier === 'Watch') watchPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
+                plotPasses.forEach((p, idx) => {
+                    if (p.tier === 'Alert') alertPoints.push({ x: idx, y: p.maxTemp, passMeta: p });
+                    else if (p.tier === 'Watch') watchPoints.push({ x: idx, y: p.maxTemp, passMeta: p });
                 });
 
-                const dense = visiblePasses.length > 200;
+                const dense = plotPasses.length > 200;
                 mainChart.data.labels = labels;
                 mainChart.data.datasets[0].label = 'Max Temp (°C)';
                 mainChart.data.datasets[0].data = passTemps;
                 mainChart.data.datasets[0].pointRadius = dense ? 0 : 2.5;
+                mainChart.data.datasets[0].pointHitRadius = dense ? 0 : 6;
+                mainChart.data.datasets[0].pointHoverRadius = dense ? 0 : 4;
                 mainChart.data.datasets[0].borderWidth = dense ? 1.5 : 2;
+                mainChart.data.datasets[0].tension = dense ? 0 : 0.2;
                 mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
                 mainChart.data.datasets[1].hidden = false;
-                mainChart.data.datasets[1].data = visiblePasses.map(p => Math.min(p.aeHealth, p.ifHealth));
+                mainChart.data.datasets[1].data = plotPasses.map(p => Math.min(p.aeHealth, p.ifHealth));
                 mainChart.data.datasets[1].pointRadius = dense ? 0 : 2.2;
+                mainChart.data.datasets[1].pointHitRadius = dense ? 0 : 6;
+                mainChart.data.datasets[1].pointHoverRadius = dense ? 0 : 4;
                 mainChart.data.datasets[1].borderWidth = dense ? 1.1 : 2;
+                mainChart.data.datasets[1].tension = dense ? 0 : 0.2;
                 mainChart.data.datasets[2].label = 'AE Health Index';
                 mainChart.data.datasets[2].hidden = false;
-                mainChart.data.datasets[2].data = visiblePasses.map(p => p.aeHealth);
+                mainChart.data.datasets[2].data = plotPasses.map(p => p.aeHealth);
                 mainChart.data.datasets[2].pointRadius = 0;
+                mainChart.data.datasets[2].pointHitRadius = dense ? 0 : 6;
+                mainChart.data.datasets[2].pointHoverRadius = dense ? 0 : 4;
                 mainChart.data.datasets[2].borderWidth = dense ? 0.9 : 1.4;
+                mainChart.data.datasets[2].tension = dense ? 0 : 0.2;
                 mainChart.data.datasets[3].label = 'IF Health Index';
                 mainChart.data.datasets[3].hidden = false;
-                mainChart.data.datasets[3].data = visiblePasses.map(p => p.ifHealth);
+                mainChart.data.datasets[3].data = plotPasses.map(p => p.ifHealth);
                 mainChart.data.datasets[3].pointRadius = 0;
+                mainChart.data.datasets[3].pointHitRadius = dense ? 0 : 6;
+                mainChart.data.datasets[3].pointHoverRadius = dense ? 0 : 4;
                 mainChart.data.datasets[3].borderWidth = dense ? 0.9 : 1.4;
-                mainChart.data.datasets[4].data = visiblePasses.map(() => 5);
-                mainChart.data.datasets[5].data = visiblePasses.map(() => 1);
+                mainChart.data.datasets[3].tension = dense ? 0 : 0.2;
+                mainChart.data.datasets[4].data = plotPasses.map(() => 5);
+                mainChart.data.datasets[5].data = plotPasses.map(() => 1);
                 mainChart.data.datasets[6].label = 'Static Limit 90°C (Freight)';
-                mainChart.data.datasets[6].data = visiblePasses.map(() => 90);
+                mainChart.data.datasets[6].data = plotPasses.map(() => 90);
                 mainChart.data.datasets[6].borderWidth = 1.2;
                 mainChart.data.datasets[7].hidden = false;
-                mainChart.data.datasets[7].data = visiblePasses.map(() => 80);
+                mainChart.data.datasets[7].data = plotPasses.map(() => 80);
                 mainChart.data.datasets[8].hidden = false;
                 mainChart.data.datasets[8].data = alertPoints;
                 mainChart.data.datasets[9].hidden = false;
@@ -3421,6 +3505,7 @@
         // ── Replay ──────────────────────────────────────────────────────────────────
         async function onDeviceChange() {
             stopReplay();
+            novReplayChartActive = false;
             clearReplayStatus(false);
             passesLoadToken += 1;
             if (passesAbortController) passesAbortController.abort();
@@ -3501,6 +3586,7 @@
                 }
                 scoredPasses = [];
                 tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+                novReplayChartActive = true;
                 updateCards();
                 resetMainChart('november');
                 renderFilteredTable();
@@ -3603,6 +3689,7 @@
             }
             if (idx >= list.length) {
                 document.getElementById('replayStatus').textContent = `Done: ${list.length} passes replayed.`;
+                novReplayChartActive = true;
                 stopReplay();
                 updateCards();
                 updateChart();

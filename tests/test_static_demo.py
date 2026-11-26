@@ -599,7 +599,7 @@ def test_ui_dataset_switching_resets_and_zero_console_404_errors():
             assert read_cards(page) == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
             assert_june_clean(page, "June->Nov->Replay->June->Replay", expected_device="all")
 
-        # 4) November All Devices + All Weeks replay counts up to 4,412/4,397/10/5/936; single device (HABD-BGP-1) + All Weeks + Replay
+        # 4) November All Devices + All Weeks replay (per-pass + count-up 4412/4397/10/5/936), HABD-BGP-1 + All Weeks (1373), Week 46 (466)
         def seq_nov_all_and_single_device_replay(page):
             page.goto(url, wait_until="networkidle")
             page.wait_for_timeout(400)
@@ -611,28 +611,98 @@ def test_ui_dataset_switching_resets_and_zero_console_404_errors():
             y_min_nov = page.evaluate("() => mainChart.options.scales.y.min")
             assert y_min_nov <= 20, f"Chart Y min {y_min_nov} must not exceed 20"
 
-            # Verify duplicate concurrent startReplay calls do not launch parallel replays
+            # Static All Devices + All Weeks preserves Daily Max Temp overview
+            static_overview = page.evaluate("""() => ({
+                title: document.getElementById('mainChartTitle').textContent,
+                ds1Hidden: mainChart.data.datasets[1].hidden,
+                scoredLen: scoredPasses.length,
+            })""")
+            assert "Daily Max Temp" in static_overview["title"]
+            assert static_overview["ds1Hidden"] is True
+            assert static_overview["scoredLen"] == 4412
+
+            # Verify duplicate concurrent startReplay calls do not launch parallel replays & chart switches to Per-Pass
             page.select_option("#novSpeedSelect", "10")
             page.wait_for_timeout(100)
             page.evaluate("() => { startReplay(); startReplay(); }")
             page.wait_for_timeout(350)
+            mid_state = page.evaluate("""() => ({
+                title: document.getElementById('mainChartTitle').textContent,
+                ds1Hidden: mainChart.data.datasets[1].hidden,
+                ds2Hidden: mainChart.data.datasets[2].hidden,
+                ds3Hidden: mainChart.data.datasets[3].hidden,
+                chartPts: mainChart.data.datasets[0].data.length,
+            })""")
             mid_cards = read_cards(page)
             assert 0 < mid_cards["total"] <= 4412
+            assert "Per-Pass" in mid_state["title"]
+            assert not mid_state["ds1Hidden"] and not mid_state["ds2Hidden"] and not mid_state["ds3Hidden"]
+            assert mid_state["chartPts"] > 0
+
             page.wait_for_function(
                 "() => (document.getElementById('replayStatus')?.textContent || '').startsWith('Done:')",
                 timeout=30000,
             )
             assert page.locator("#replayStatus").inner_text() == "Done: 4412 passes replayed."
             assert read_cards(page) == {"total": 4412, "normal": 4397, "watch": 10, "alert": 5, "pattern": 936}
+            fin_all = page.evaluate("""() => ({
+                title: document.getElementById('mainChartTitle').textContent,
+                ds1Hidden: mainChart.data.datasets[1].hidden,
+                ds2Hidden: mainChart.data.datasets[2].hidden,
+                ds3Hidden: mainChart.data.datasets[3].hidden,
+                scoredLen: scoredPasses.length,
+                alertsPlotted: mainChart.data.datasets[8].data.length,
+                watchesPlotted: mainChart.data.datasets[9].data.length,
+                chrono: scoredPasses.every((p, i) => i === 0 || scoredPasses[i - 1].time <= p.time),
+            })""")
+            assert "Per-Pass" in fin_all["title"]
+            assert not fin_all["ds1Hidden"] and not fin_all["ds2Hidden"] and not fin_all["ds3Hidden"]
+            assert fin_all["scoredLen"] == 4412
+            assert fin_all["alertsPlotted"] == 5 and fin_all["watchesPlotted"] == 10
+            assert fin_all["chrono"] is True
 
-            # Single device HABD-BGP-1 + All Weeks (40-46) + Replay -> clears status on change & replays 1373 passes
+            # Single device HABD-BGP-1 + All Weeks (40-46) -> Per-Pass (static & replay, 1373 records)
             page.select_option("#deviceSelect", "HABD-BGP-1")
             page.wait_for_timeout(600)
             assert page.locator("#replayStatus").inner_text() == ""
             assert page.locator("#novWeekSelect").input_value() == "all"
+            bgp1_static = page.evaluate("""() => ({
+                title: document.getElementById('mainChartTitle').textContent,
+                ds1Hidden: mainChart.data.datasets[1].hidden,
+                scoredLen: scoredPasses.length,
+            })""")
+            assert "Per-Pass" in bgp1_static["title"] and bgp1_static["ds1Hidden"] is False
+            assert bgp1_static["scoredLen"] == 1373
+
             run_replay_to_done(page)
             assert page.locator("#replayStatus").inner_text() == "Done: 1373 passes replayed."
             assert read_cards(page) == {"total": 1373, "normal": 1368, "watch": 4, "alert": 1, "pattern": 357}
+            bgp1_replay = page.evaluate("""() => ({
+                title: document.getElementById('mainChartTitle').textContent,
+                ds1Hidden: mainChart.data.datasets[1].hidden,
+                alertsPlotted: mainChart.data.datasets[8].data.length,
+                watchesPlotted: mainChart.data.datasets[9].data.length,
+                chrono: scoredPasses.every((p, i) => i === 0 || scoredPasses[i - 1].time <= p.time),
+            })""")
+            assert "Per-Pass" in bgp1_replay["title"] and bgp1_replay["ds1Hidden"] is False
+            assert bgp1_replay["alertsPlotted"] == 1 and bgp1_replay["watchesPlotted"] == 4
+            assert bgp1_replay["chrono"] is True
+
+            # All Devices + Week 46 -> 466 records in Per-Pass mode without decimation
+            page.select_option("#deviceSelect", "all")
+            page.wait_for_timeout(400)
+            page.select_option("#novWeekSelect", "46")
+            page.wait_for_timeout(400)
+            wk46 = page.evaluate("""() => ({
+                title: document.getElementById('mainChartTitle').textContent,
+                ds1Hidden: mainChart.data.datasets[1].hidden,
+                scoredLen: scoredPasses.length,
+                chartPts: mainChart.data.datasets[0].data.length,
+                chrono: scoredPasses.every((p, i) => i === 0 || scoredPasses[i - 1].time <= p.time),
+            })""")
+            assert "Per-Pass" in wk46["title"] and wk46["ds1Hidden"] is False
+            assert wk46["scoredLen"] == 466 and wk46["chartPts"] == 466
+            assert wk46["chrono"] is True
 
             # Changing another control while idle clears status message
             page.select_option("#filterTier", "Alert")
