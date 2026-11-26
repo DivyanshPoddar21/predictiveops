@@ -1,6 +1,23 @@
 # PredictiveOps
 
-PredictiveOps is a hot axle bearing anomaly detection system designed for Indian Railways wayside Hot Axle Box Detector (HABD) monitoring. It ingest pass records from multi-track wayside detectors and couples baseline-residual feature engineering with unsupervised machine learning models (Isolation Forest and Autoencoder) to detect thermal abnormalities prior to fixed-threshold temperature alarms. An interactive dashboard provides live streaming pass scoring, health index tracking, and counterfactual ramp-fault injection testing.
+PredictiveOps is a hot axle bearing anomaly detection prototype designed for Indian Railways wayside Hot Axle Box Detector (HABD) monitoring (`HABD-BGP-1`, `HABD-BGP-2`, and `HABD-BHLE-1`). It couples baseline-residual feature engineering (`Temp_Resid_Rake`) with unsupervised machine learning models (Isolation Forest and Autoencoder) and a 5 °C physical temperature gate to flag thermal abnormalities prior to fixed-threshold static alarms.
+
+**Decision-support boundary:** PredictiveOps supports, and does not replace, the static HABD alarm rules (`max_temp > 80 °C` for `ICF`, `LHB`, `VANDEBHARAT`, `ENGINE`, `UNKNOWN`; `max_temp > 90 °C` for `BCN_FAMILY`, `FREIGHT_OTHER`).
+
+---
+
+## Datasets
+
+| Dataset | Window | File | Passes (Clean/Deduped) | Role |
+|---|---|---|---:|---|
+| **Review-2 (June 2026)** | 31 May – 5 Jun 2026 (~5.6 days) | `data/raw/050626_175011_train_summary.xlsx` (sheet `in`) | **583** (463 train / 120 test) | Frozen production-reference training & test split (`v1.0-frozen`); 11 `Suspect_Flat_Sensor` passes flagged |
+| **October–November 2026** | 1 Oct – 13 Nov 2026 (~43.5 days) | `data/raw/november/131126_133003_train_summary.csv` | **4,412** (from 4,415 CSV rows; 3 dupes dropped on `DeviceID` + `Time`) | Out-of-time evaluation against frozen Review-2 models (10 Watch, 5 Alert, 936 Pattern Anomalies, 0 static exceeded; 190 flat-sensor passes) |
+| **Combined Retrain Experiment** | May–Jun + Oct–Nov 2026 | Both raw files above | **4,995** (3,996 train / 999 test; 185 flat-sensor train passes excluded -> 3,811 clean fit passes) | Research-only retraining comparison (`runs/combined_v2/`); frozen Review-2 models remain reference |
+| **Wayside Calibration Workbook** | 15 Feb 2025 – 13 Nov 2026 (valid date range) | `data/external/9. HABD Daily Calibration Data.xlsx` (`HWH`, `MLDT`, `SDAH`, `ASN`) | **127,906** valid paired axle readings | Sensor agreement audit comparing HABD infrared vs. manual handheld pyrometer readings (`runs/calibration/calibration_summary.json`) |
+
+*(Raw telemetry CSV/XLSX files, calibration workbooks, trained model binaries, and `data/processed/predictiveops.db` are local-only artifacts and are excluded from version control.)*
+
+---
 
 ## Setup & Quickstart
 
@@ -8,103 +25,92 @@ PredictiveOps is a hot axle bearing anomaly detection system designed for Indian
 Create and activate a virtual environment, then install dependencies:
 ```bash
 python -m venv .venv
-# On Windows:
+# Windows PowerShell:
 .venv\Scripts\activate
-# On Linux / macOS:
+# Linux / macOS:
 source .venv/bin/activate
 
 pip install -r requirements.txt
 ```
 
-### 2. Data Placement
-Ensure raw HABD data files are placed in `data/raw/`:
-- `data/raw/HABD-BGP-1.csv`
-- `data/raw/HABD-BGP-2.csv`
-- `data/raw/HABD-BHLE-1.csv`
-
-### 3. Preprocessing & Feature Pipeline
-Run the unified preprocessing pipeline to clean data, engineer baseline-residual features, and generate train/test splits:
-```bash
-python src/preprocessing.py
-```
-
-### 4. Run the API & Dashboard Server
-Launch the FastAPI server with Uvicorn:
+### 2. Run API & Live Dashboard Server
+Launch the FastAPI server (`http://localhost:8000`):
 ```bash
 uvicorn src.api:app --port 8000
 ```
-Open your browser and navigate to:
-**[http://localhost:8000](http://localhost:8000)**
-
-### 5. Run Test Suite
-Run training-serving consistency, input validation, and state-safety tests:
-```bash
-pytest -v
-```
-
-## Retraining on new data
-
-The automated pipeline (`src/run_pipeline.py`) allows re-running evaluations and retraining on new telemetry batches without modifying model architectures, hyperparameters, percentile thresholds (P95/P99), or the 5 °C physical consistency gate. Existing models in `models/` and datasets in `data/processed/` are preserved unless `--promote` is explicitly passed.
-
-### 1. Evaluate Frozen Models on New Data (`frozen_eval`)
-Assess new raw telemetry passes against existing frozen models without refitting. Generates `runs/<name>/results.json` containing total passes, date ranges, per-device counts, Wilson 95% confidence intervals on gated alert/watch/pattern-anomaly events (with rule-of-three $3/n$ bounds for zero counts), and detector temperature drift metrics:
-```bash
-python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx --out-dir runs/frozen_eval_batch1 --mode frozen_eval
-```
-
-### 2. Retrain Models and Run Counterfactual Sweep (`retrain`)
-Concatenates input workbooks, deduplicates on `DeviceID` + `Time`, partitions a chronological 80/20 train/test split, excludes suspect flat sensors, recomputes baseline medians and MinMaxScaler, fits Isolation Forest and Autoencoder models, calibrates thresholds, and executes the 480-trial counterfactual ramp-heating sweep:
-```bash
-python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx --out-dir runs/retrain_batch1 --mode retrain
-```
-
-### 3. Promote Retrained Models to Production (`--promote`)
-To deploy retrained models to the default `models/` directory and update `data/processed/`:
-```bash
-python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx --out-dir runs/retrain_batch1 --mode retrain --promote
-```
-
-### 4. Serve an Experimental Run via the API
-The API dynamically loads model configurations from the `PREDICTIVEOPS_CONFIG` environment variable (defaults to `models/config.json` if unset):
-```bash
-# Windows PowerShell:
-$env:PREDICTIVEOPS_CONFIG = "runs/retrain_batch1/models/config.json"
-uvicorn src.api:app --port 8000
-
-# Linux / macOS:
-export PREDICTIVEOPS_CONFIG="runs/retrain_batch1/models/config.json"
+To serve an experimental model directory instead of the frozen `models/` reference, set `PREDICTIVEOPS_CONFIG`:
+```powershell
+$env:PREDICTIVEOPS_CONFIG = "runs/combined_v2/models/config.json"
 uvicorn src.api:app --port 8000
 ```
 
-## Static demo (Vercel)
-
-The static demo allows deploying and previewing the complete interactive TxR dashboard on static hosting platforms (such as Vercel or GitHub Pages) without requiring a Python/TensorFlow runtime at serve time. The dashboard functions from precomputed JSON artifacts generated by the real pipeline, providing interactive device test-pass replay, health index tracking, an alerts feed, and all 72 deterministic counterfactual fault-injection simulation scenarios.
-
-### 1. Export Precomputed Demo Artifacts
-Run the export script to divert the SQLite store to a temporary database, evaluate the models across all test passes and simulation scenarios, and generate static files in `public/demo/`:
+### 3. Run Test Suite
+Run API consistency, data/privacy, regeneration-equivalence, and static dashboard checks:
 ```bash
-python src/export_static_demo.py
+pytest tests/ -v
 ```
-This produces `public/demo/` containing:
-- `health.json` and `devices.json`
-- `replay_<device>.json` (full test-pass telemetry for all 3 wayside detectors)
-- `history_<device>.json` (precomputed pass scores, health indices, and decision-support recommendations)
-- `alerts.json` (gated Alert, Watch, and pattern-anomaly feed across all devices)
-- `sim_<device>_<side>_<mag>_<len>.json` (72 fault injection scenarios: 3 devices × 2 sides × 4 ramp magnitudes × 3 ramp lengths)
-- `manifest.json` (artifact inventory with git commit and export timestamp)
 
-### 2. Local Preview
-Serve the static bundle locally using Python's built-in HTTP server:
+---
+
+## Pipeline Workflows (`src/run_pipeline.py`)
+
+`src/run_pipeline.py` keeps `models/`, thresholds, the 5 °C gate, and `data/processed/` untouched unless `--promote` is explicitly supplied.
+
+### 1. Frozen Evaluation (`--mode frozen_eval`)
+Score telemetry batches against the frozen Review-2 models (`models/`) without refitting and write `results.json` / `scores.csv`:
 ```bash
-python -m http.server 8080 --directory public
+# Out-of-time evaluation on October–November CSV:
+python src/run_pipeline.py --input data/raw/november/131126_133003_train_summary.csv --out-dir runs/nov_frozen --mode frozen_eval
+
+# Reproducibility check on Review-2 workbook:
+python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx --out-dir runs/repro_check --mode frozen_eval
 ```
-Open **[http://localhost:8080](http://localhost:8080)** in your browser. The dashboard automatically detects the static environment (or `window.PREDICTIVEOPS_DEMO = true`) and routes all requests to `demo/*.json`, displaying the demo indicator banner. When deployed to Vercel, `public/vercel.json` configures clean URL routing.
+
+### 2. Candidate Retraining (`--mode retrain`)
+Concatenate one or more input files, deduplicate on `DeviceID` + `Time`, perform an 80/20 chronological split, exclude `Suspect_Flat_Sensor` rows from fitting, recompute baseline medians and scaling, fit candidate Isolation Forest and Autoencoder models, calibrate P95/P99 thresholds, and run the 480-trial synthetic ramp sweep:
+```bash
+# Research-only combined retrain (does NOT overwrite models/ or data/processed/):
+python src/run_pipeline.py --input data/raw/050626_175011_train_summary.xlsx data/raw/november/131126_133003_train_summary.csv --out-dir runs/combined_v2 --mode retrain
+```
+Add `--promote` only when intentionally promoting a candidate run to `models/` and `data/processed/`.
+
+---
+
+## Calibration Audit & Static Dashboard Export
+
+### 1. Run Calibration Parser (`src/parse_calibration.py`)
+Parses sheets `HWH`, `MLDT`, `SDAH`, and `ASN` in `data/external/9. HABD Daily Calibration Data.xlsx` (excluding `Copy of HWH` and empty templates, filtering temperatures outside 5–120 °C, and masking train numbers/staff names), computes deviation aggregates (`HABD - Manual`) and 32 histogram bins (`"< -15"` to `"> +15"`), audits privacy, and writes:
+- `runs/calibration/calibration_summary.json`
+
+```bash
+python src/parse_calibration.py
+```
+
+### 2. Export Static Dashboard Artifacts (`src/export_static_demo.py` & `src/export_november_demo.py`)
+Build or refresh static precomputed JSON files under `public/demo/`:
+
+- **June Review-2 demo bundle** (`public/demo/` — 72 synthetic ramp scenarios + device histories/alerts):
+  ```bash
+  python src/export_static_demo.py
+  ```
+- **November out-of-time demo bundle** (`public/demo/nov/` — overview, T-024 inspected event, data quality audit, retraining comparison, calibration agreement copied from `runs/calibration/calibration_summary.json`, 21 weekly pass chunk files, and `public/demo/manifest.json`):
+  ```bash
+  python src/export_november_demo.py
+  ```
+
+### 3. Serve `public/` Locally
+Preview the complete static dashboard locally with Python's built-in HTTP server:
+```bash
+python -m http.server 8765 --directory public
+```
+Open **[http://localhost:8765](http://localhost:8765)** (or `http://localhost:8765/index.html`) in your browser and switch between `Review-2 (May–Jun 2026, 583 passes)` and `November (Oct–Nov 2026, 4,412 passes)` via the dataset selector.
+
+---
 
 ## Limitations
 
-- **Short Time Window**: The models are trained on approximately 6 days of operational wayside detector data (31 May to 5 June 2026).
-- **No Real Failure Ground Truth**: The observational dataset contains no confirmed real bearing failures or catastrophic journal burn-offs.
-- **Simulated Fault Testing**: Performance evaluations and lead-time comparisons against static rules are evaluated strictly via synthetic ramp-heating fault injections.
-- **Physical Gate Trade-off**: The 5 °C gate delays the autoencoder's median alert by about 2.1 to 3.2 °C of injected rise (11.6/12.6/13.8 ungated versus 13.7/15.8/16.8 gated) and lowers detection from 92.7% to 89.4% of the 480 trials, in exchange for fewer false alarms on clean test passes.
-- **Single Training Window Thresholds**: Model alert and watch thresholds were calibrated empirically over a single training window; real-world deployment across seasons and differing ambient weather conditions requires periodic baseline recalibration.
-
+- **No Real Failure Labels**: Neither the June (583 passes) nor the October–November (4,412 passes) telemetry dataset contains confirmed bearing-failure or hot-box burn-off ground-truth labels. Anomaly detection sensitivity and lead times are evaluated using synthetic temperature-ramp injections rather than observed failures.
+- **Static HABD Rule Stays Primary**: The 5 °C gated ML tiers (Watch / Alert) are strictly advisory decision support. Existing statutory railway static alarm thresholds (`max_temp > 80 °C` for `ICF`, `LHB`, `VANDEBHARAT`, `ENGINE`, `UNKNOWN`; `max_temp > 90 °C` for `BCN_FAMILY`, `FREIGHT_OTHER`) remain in force and are not replaced.
+- **Candidate Models Are Research Only**: The combined-data retrained models under `runs/combined_v2/` are for offline comparative audit only. Across the 480-trial stress test and 999-pass test split, combined gated detection rates are not statistically distinguishable from the frozen Review-2 reference (`models/` remains the active reference).
+- **Lower November Baselines (Cause Unproven)**: Median `Max_Temp` values in the October–November batch are lower than frozen June baselines in 19 of 20 observed `(DeviceID, Rake_Group)` combinations (ranging from `-2.04` to `-17.05 °C` lower, contributing to a `21.21%` pattern-anomaly rate while the 5 °C thermal gate keeps escalations at `0.34%`). Because ambient weather logs, timetable speed shifts, and hardware recalibration records are not established as ground truth here, the underlying cause of the lower baselines remains unproven.
+- **No Unpaired Causal Calibration Claims**: Handheld pyrometer calibration deviations (`mean -1.34 °C`, `N = 127,906`) reflect operator targeting jitter, emissivity, and yard cooling intervals alongside wayside readings; conditioning on noisy bands shows opposite-signed shifts above 50 °C consistent with regression to the mean, and `MLDT` logs lack pass-level arrival timestamps (`0` 5-minute matches forced).
