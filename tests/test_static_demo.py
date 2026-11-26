@@ -445,5 +445,267 @@ def test_ui_round6_retraining_notes_conclusion_and_all_weeks_chart():
     assert "mainChart.data.datasets[3].hidden = true;" in html_text
 
 
+def _serve_public_ephemeral():
+    import functools
+    import http.server
+    import threading
+
+    class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+    class HighBacklogHTTPServer(http.server.ThreadingHTTPServer):
+        request_queue_size = 64
+        daemon_threads = True
+        allow_reuse_address = True
+
+    handler = functools.partial(QuietHandler, directory=str(PUBLIC_DIR))
+    server = HighBacklogHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = server.server_address[1]
+    return server, port
+
+
+def test_ui_dataset_switching_resets_and_zero_console_404_errors():
+    """Verify initial load, June All Devices merged replay == sum of singles, full dataset resets, 0 console errors, and 0 404s."""
+    from playwright.sync_api import sync_playwright
+
+    server, port = _serve_public_ephemeral()
+    url = f"http://127.0.0.1:{port}/index.html"
+
+    def read_cards(page):
+        return page.evaluate("""() => ({
+            total: parseInt(document.getElementById('cardTotal').textContent, 10),
+            normal: parseInt(document.getElementById('cardNormal').textContent, 10),
+            watch: parseInt(document.getElementById('cardWatch').textContent, 10),
+            alert: parseInt(document.getElementById('cardAlert').textContent, 10),
+            pattern: parseInt(document.getElementById('cardPattern').textContent, 10),
+        })""")
+
+    def assert_june_clean(page, label: str, expected_device: str | None = None):
+        dev_opts = page.locator("#deviceSelect option").evaluate_all("els => els.map(e => e.value)")
+        assert dev_opts == ["all", "HABD-BGP-1", "HABD-BGP-2", "HABD-BHLE-1"], f"{label}: unexpected device options {dev_opts}"
+        if expected_device is not None:
+            assert page.locator("#deviceSelect").input_value() == expected_device
+        assert not page.locator("#novemberPanels").is_visible(), f"{label}: novemberPanels still visible"
+        assert not page.locator("#novFilterControls").is_visible(), f"{label}: novFilterControls still visible"
+        assert not page.locator("#novPatternToggleWrap").is_visible(), f"{label}: novPatternToggleWrap still visible"
+        assert not page.locator("#novIncludePatternToggle").is_checked(), f"{label}: pattern toggle remained checked"
+
+        cards = {
+            "cardTotal": page.locator("#cardTotal").inner_text(),
+            "cardTotalSub": page.locator("#cardTotalSub").inner_text(),
+            "cardNormal": page.locator("#cardNormal").inner_text(),
+            "cardWatch": page.locator("#cardWatch").inner_text(),
+            "cardWatchSub": page.locator("#cardWatchSub").inner_text(),
+            "cardAlert": page.locator("#cardAlert").inner_text(),
+            "cardAlertSub": page.locator("#cardAlertSub").inner_text(),
+            "cardPattern": page.locator("#cardPattern").inner_text(),
+        }
+        for cid, val in cards.items():
+            for forbidden in ("Oct", "Nov", "4,412", "4412", "0.227%", "0.113%"):
+                assert forbidden not in val, f"{label}: stale text {forbidden!r} in #{cid}={val!r}"
+        assert cards["cardTotalSub"] == "31 May – 5 Jun 2026"
+        assert cards["cardWatchSub"] == "elevated score + 5°C gate"
+        assert cards["cardAlertSub"] == "alert score + 5°C gate"
+
+    def run_replay_to_done(page):
+        page.click("#replayBtn")
+        page.wait_for_function(
+            "() => (document.getElementById('replayStatus')?.textContent || '').startsWith('Done:')",
+            timeout=30000,
+        )
+
+    def run_sequence(browser, fn):
+        console_errs, page_errs, http_errs = [], [], []
+        context = browser.new_context()
+        page = context.new_page()
+        page.on("console", lambda m: console_errs.append((m.type, m.text)) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: page_errs.append(str(e)))
+        page.on("response", lambda r: http_errs.append((r.status, r.url)) if r.status >= 400 else None)
+        fn(page)
+        context.close()
+        assert not console_errs, f"Unexpected console errors/warnings: {console_errs}"
+        assert not page_errs, f"Unexpected page errors: {page_errs}"
+        assert not http_errs, f"Unexpected HTTP >=400 responses: {http_errs}"
+
+    try:
+        # 1) load -> Replay in June for each single device AND All Devices; verify sum equivalence
+        def seq_load_replay_all_and_each(page):
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_timeout(400)
+            assert_june_clean(page, "load", expected_device="all")
+            initial_cards = read_cards(page)
+            assert initial_cards == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
+
+            per_device_counts = {}
+            for dev in ("HABD-BGP-1", "HABD-BGP-2", "HABD-BHLE-1"):
+                page.select_option("#deviceSelect", dev)
+                page.wait_for_timeout(300)
+                run_replay_to_done(page)
+                assert_june_clean(page, f"Replay ({dev})", expected_device=dev)
+                per_device_counts[dev] = read_cards(page)
+
+            page.select_option("#deviceSelect", "all")
+            page.wait_for_timeout(300)
+            run_replay_to_done(page)
+            assert_june_clean(page, "Replay (all)", expected_device="all")
+            all_counts = read_cards(page)
+
+            expected_sum = {
+                k: sum(per_device_counts[d][k] for d in ("HABD-BGP-1", "HABD-BGP-2", "HABD-BHLE-1"))
+                for k in ("total", "normal", "watch", "alert", "pattern")
+            }
+            assert all_counts == expected_sum == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
+            assert page.locator("#replayStatus").inner_text() == "Done: 120 passes scored."
+
+        # 2) load -> November -> June -> Replay
+        def seq_load_nov_june_replay(page):
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_timeout(400)
+            page.select_option("#datasetSelect", "november")
+            page.wait_for_timeout(1200)
+            assert page.locator("#deviceSelect").input_value() == "all"
+            assert page.locator("#cardTotal").inner_text() == "4412"
+            page.check("#novIncludePatternToggle")
+            page.select_option("#novWeekSelect", "45")
+            page.wait_for_timeout(300)
+            page.select_option("#datasetSelect", "june")
+            page.wait_for_timeout(700)
+            assert page.locator("#replayStatus").inner_text() == ""
+            assert read_cards(page) == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
+            assert_june_clean(page, "load->Nov->June", expected_device="all")
+            run_replay_to_done(page)
+            assert read_cards(page) == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
+            assert_june_clean(page, "load->Nov->June->Replay", expected_device="all")
+
+        # 3) June -> November -> Replay -> June -> Replay
+        def seq_june_nov_replay_june_replay(page):
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_timeout(400)
+            page.select_option("#datasetSelect", "november")
+            page.wait_for_timeout(1200)
+            page.click("#replayBtn")
+            page.wait_for_timeout(700)
+            assert "Pass " in page.locator("#replayStatus").inner_text() or "Done:" in page.locator("#replayStatus").inner_text()
+            assert read_cards(page)["total"] > 0
+            page.select_option("#datasetSelect", "june")
+            page.wait_for_timeout(700)
+            assert page.locator("#replayStatus").inner_text() == ""
+            assert read_cards(page) == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
+            assert_june_clean(page, "June->Nov->Replay->June", expected_device="all")
+            run_replay_to_done(page)
+            assert read_cards(page) == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
+            assert_june_clean(page, "June->Nov->Replay->June->Replay", expected_device="all")
+
+        # 4) November All Devices + All Weeks replay counts up to 4,412/4,397/10/5/936; single device (HABD-BGP-1) + All Weeks + Replay
+        def seq_nov_all_and_single_device_replay(page):
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_timeout(400)
+            page.select_option("#datasetSelect", "november")
+            page.wait_for_timeout(1200)
+            assert page.locator("#deviceSelect").input_value() == "all"
+            assert page.locator("#novWeekSelect").input_value() == "all"
+            assert page.locator("#cardPatternSub").inner_text() == "Unusual pattern, not an alert: no 5 °C rise"
+            y_min_nov = page.evaluate("() => mainChart.options.scales.y.min")
+            assert y_min_nov <= 20, f"Chart Y min {y_min_nov} must not exceed 20"
+
+            # Verify duplicate concurrent startReplay calls do not launch parallel replays
+            page.select_option("#novSpeedSelect", "10")
+            page.wait_for_timeout(100)
+            page.evaluate("() => { startReplay(); startReplay(); }")
+            page.wait_for_timeout(350)
+            mid_cards = read_cards(page)
+            assert 0 < mid_cards["total"] <= 4412
+            page.wait_for_function(
+                "() => (document.getElementById('replayStatus')?.textContent || '').startsWith('Done:')",
+                timeout=30000,
+            )
+            assert page.locator("#replayStatus").inner_text() == "Done: 4412 passes replayed."
+            assert read_cards(page) == {"total": 4412, "normal": 4397, "watch": 10, "alert": 5, "pattern": 936}
+
+            # Single device HABD-BGP-1 + All Weeks (40-46) + Replay -> clears status on change & replays 1373 passes
+            page.select_option("#deviceSelect", "HABD-BGP-1")
+            page.wait_for_timeout(600)
+            assert page.locator("#replayStatus").inner_text() == ""
+            assert page.locator("#novWeekSelect").input_value() == "all"
+            run_replay_to_done(page)
+            assert page.locator("#replayStatus").inner_text() == "Done: 1373 passes replayed."
+            assert read_cards(page) == {"total": 1373, "normal": 1368, "watch": 4, "alert": 1, "pattern": 357}
+
+            # Changing another control while idle clears status message
+            page.select_option("#filterTier", "Alert")
+            page.wait_for_timeout(200)
+            assert page.locator("#replayStatus").inner_text() == ""
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            run_sequence(browser, seq_load_replay_all_and_each)
+            run_sequence(browser, seq_load_nov_june_replay)
+            run_sequence(browser, seq_june_nov_replay_june_replay)
+            run_sequence(browser, seq_nov_all_and_single_device_replay)
+
+            # 5) Rapid June -> November -> June switch aborts stale delayed November fetch without corrupting June UI
+            context = browser.new_context()
+            page = context.new_page()
+            page_errs = []
+            page.on("pageerror", lambda e: page_errs.append(str(e)))
+            def delayed_overview(route):
+                import time as _t
+                _t.sleep(0.35)
+                route.continue_()
+            page.route("**/demo/nov/overview.json", delayed_overview)
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_timeout(300)
+            page.select_option("#datasetSelect", "november")
+            page.wait_for_timeout(50)
+            page.select_option("#datasetSelect", "june")
+            page.wait_for_timeout(800)
+            assert_june_clean(page, "Rapid Nov->June abort", expected_device="all")
+            assert read_cards(page) == {"total": 120, "normal": 114, "watch": 5, "alert": 1, "pattern": 7}
+            context.close()
+
+            # 6) Verify non-OK / non-JSON fetch handling produces readable message and clears on control change
+            context = browser.new_context()
+            page = context.new_page()
+            page_errs = []
+            page.on("pageerror", lambda e: page_errs.append(str(e)))
+            page.route(
+                "**/demo/replay_HABD-BGP-1.json",
+                lambda route: route.fulfill(status=200, content_type="text/html", body="The page could not be found"),
+            )
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_timeout(400)
+            page.select_option("#deviceSelect", "HABD-BGP-1")
+            page.wait_for_timeout(300)
+            page.click("#replayBtn")
+            page.wait_for_timeout(500)
+            status_text = page.locator("#replayStatus").inner_text()
+            assert "Replay unavailable:" in status_text, f"Expected readable message, got {status_text!r}"
+            assert "Unexpected token" not in status_text
+            page.select_option("#filterTier", "Watch")
+            page.wait_for_timeout(200)
+            assert page.locator("#replayStatus").inner_text() == ""
+            context.close()
+            browser.close()
+            assert not page_errs
+    finally:
+        server.shutdown()
+
+
+def test_retrain_ungated_note_and_ui_labels_updated():
+    raw_html = (PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
+    html_text = " ".join(raw_html.split())
+    assert "Candidate model recalibrated unscaled raw scores" not in html_text
+    assert "Ungated flags are fewer because the retrained scores are calibrated to autumn baselines" in html_text
+    assert "Unseen Rake Codes in June" not in html_text
+    assert "Rake codes in November not seen in June" in html_text
+    assert "All Devices (3 Waysides)" not in html_text
+    assert "All Devices (3 Detectors)" in html_text
+    assert "Unusual pattern, not an alert: no 5 °C rise" in html_text
+
+
+
 
 

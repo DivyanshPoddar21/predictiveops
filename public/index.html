@@ -7,6 +7,7 @@
     <title>PredictiveOps – Wayside Anomaly Detection Dashboard</title>
     <meta name="description"
         content="PredictiveOps Wayside Anomaly Detection Dashboard – supports the static HABD alarm; does not replace it. Research Prototype for early anomaly detection.">
+    <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1276,7 +1277,7 @@
                             <span class="audit-val" id="dqGap">20.8h on 11 Nov</span>
                         </li>
                         <li class="audit-item">
-                            <span class="audit-label">Unseen Rake Codes in June:</span>
+                            <span class="audit-label">Rake codes in November not seen in June:</span>
                             <span class="audit-val" id="dqUnseenRakes">WDG-4/WDP-4 (29), WAP-7/WAG-9/WAG-7 (25), BCBFG
                                 (8), BLLB (4), BTPGLN (1), BOYEL (1), WAG-12 (1), WAG-5/WAM-4 (1), WDM-3A/WDG-3A
                                 (1)</span>
@@ -1369,7 +1370,7 @@
                                 <td>Ungated Flags</td>
                                 <td>257 (50 Alert, 207 Watch)</td>
                                 <td>95 (31 Alert, 64 Watch)</td>
-                                <td>Candidate model recalibrated unscaled raw scores</td>
+                                <td>Ungated flags are fewer because the retrained scores are calibrated to autumn baselines</td>
                             </tr>
                             <tr>
                                 <td rowspan="3" style="font-weight:600;">480-Trial Ramp Stress Test</td>
@@ -1401,7 +1402,7 @@
         <!-- Controls (Replay & Filters) -->
         <div class="controls-bar">
             <select id="deviceSelect" class="device-select" onchange="onDeviceChange()">
-                <option value="all" selected>All Devices (3 Waysides)</option>
+                <option value="all" selected>All Devices (3 Detectors)</option>
                 <option value="HABD-BGP-1">HABD-BGP-1</option>
                 <option value="HABD-BGP-2">HABD-BGP-2</option>
                 <option value="HABD-BHLE-1">HABD-BHLE-1</option>
@@ -1417,7 +1418,7 @@
                     <option value="45">Week 45 (2 Nov - 8 Nov)</option>
                     <option value="46">Week 46 (9 Nov - 13 Nov)</option>
                 </select>
-                <select id="novSpeedSelect" class="select-input">
+                <select id="novSpeedSelect" class="select-input" onchange="onNovSpeedChange()">
                     <option value="1">Speed: 1x</option>
                     <option value="2">Speed: 2x</option>
                     <option value="5" selected>Speed: 5x</option>
@@ -1434,7 +1435,7 @@
             <div class="card">
                 <div class="card-label">Passes Scored</div>
                 <div class="card-value blue" id="cardTotal">0</div>
-                <div class="card-sub" id="cardTotalSub">stored &amp; scored</div>
+                <div class="card-sub" id="cardTotalSub">31 May – 5 Jun 2026</div>
             </div>
             <div class="card">
                 <div class="card-label">Normal</div>
@@ -1454,7 +1455,7 @@
             <div class="card" id="cardPatternWrap">
                 <div class="card-label">Pattern Anomalies</div>
                 <div class="card-value purple" id="cardPattern">0</div>
-                <div class="card-sub">score &gt; thr, &Delta;T &lt; 5°C (gated)</div>
+                <div class="card-sub" id="cardPatternSub">score &gt; thr, &Delta;T &lt; 5°C (gated)</div>
             </div>
         </div>
 
@@ -1534,10 +1535,10 @@
                 <h2 id="alertsFeedTitle">🚨 Alerts &amp; Event Feed</h2>
                 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
                     <label id="novPatternToggleWrap" style="display:none;align-items:center;gap:6px;font-size:0.8rem;color:var(--text-secondary);cursor:pointer;">
-                        <input type="checkbox" id="novIncludePatternToggle" onchange="renderNovemberAlertsFeed()">
+                        <input type="checkbox" id="novIncludePatternToggle" onchange="onNovPatternToggle()">
                         Include Pattern Anomalies (936)
                     </label>
-                    <button class="btn" onclick="fetchAlertsFeed()" style="font-size:0.75rem;padding:4px 10px;">↻ Refresh
+                    <button class="btn" onclick="clearReplayStatus(true); fetchAlertsFeed()" style="font-size:0.75rem;padding:4px 10px;">↻ Refresh
                         Feed</button>
                 </div>
             </div>
@@ -1557,7 +1558,7 @@
             <div class="sim-controls">
                 <label>
                     Device
-                    <select id="simDevice">
+                    <select id="simDevice" onchange="onSimControlChange()">
                         <option value="HABD-BGP-1" selected>HABD-BGP-1</option>
                         <option value="HABD-BGP-2">HABD-BGP-2</option>
                         <option value="HABD-BHLE-1">HABD-BHLE-1</option>
@@ -1565,14 +1566,14 @@
                 </label>
                 <label>
                     Side
-                    <select id="simSide">
+                    <select id="simSide" onchange="onSimControlChange()">
                         <option value="left" selected>Left</option>
                         <option value="right">Right</option>
                     </select>
                 </label>
                 <label>
                     Ramp (+°C)
-                    <select id="simMag">
+                    <select id="simMag" onchange="onSimControlChange()">
                         <option value="10">+10°C</option>
                         <option value="20" selected>+20°C</option>
                         <option value="30">+30°C</option>
@@ -1581,7 +1582,7 @@
                 </label>
                 <label>
                     Length (passes)
-                    <select id="simLen">
+                    <select id="simLen" onchange="onSimControlChange()">
                         <option value="10">10 passes</option>
                         <option value="20" selected>20 passes</option>
                         <option value="30">30 passes</option>
@@ -1620,17 +1621,50 @@
 
     <script>
         // ── State ───────────────────────────────────────────────────────────────────
+        const JUNE_VALID_DEVICES = ['HABD-BGP-1', 'HABD-BGP-2', 'HABD-BHLE-1'];
+        const DEVICE_OPTIONS_BY_DATASET = {
+            june: [
+                { value: 'all', label: 'All Devices (3 Detectors)' },
+                { value: 'HABD-BGP-1', label: 'HABD-BGP-1' },
+                { value: 'HABD-BGP-2', label: 'HABD-BGP-2' },
+                { value: 'HABD-BHLE-1', label: 'HABD-BHLE-1' },
+            ],
+            november: [
+                { value: 'all', label: 'All Devices (3 Detectors)' },
+                { value: 'HABD-BGP-1', label: 'HABD-BGP-1' },
+                { value: 'HABD-BGP-2', label: 'HABD-BGP-2' },
+                { value: 'HABD-BHLE-1', label: 'HABD-BHLE-1' },
+            ],
+        };
+        const JUNE_CARD_SUBTITLES = {
+            total: '31 May – 5 Jun 2026',
+            watch: 'elevated score + 5°C gate',
+            alert: 'alert score + 5°C gate',
+            pattern: 'score > thr, ΔT < 5°C (gated)',
+        };
+        const NOV_CARD_SUBTITLES = {
+            total: '1 Oct – 13 Nov (43.5d)',
+            pattern: 'Unusual pattern, not an alert: no 5 °C rise',
+        };
+
         let currentDataset = 'june'; // 'june' or 'november'
+        let activeDatasetToken = 0;
+        let passesLoadToken = 0;
+        let datasetAbortController = null;
+        let passesAbortController = null;
+        let replayAbortController = null;
         let mainChart = null;
         let simChart = null;
         let calHistChart = null;
         let replayRunning = false;
         let replayTimeout = null;
+        let replaySessionId = 0;
         let scoredPasses = [];  // Array of passes for chart & table
         let tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
         let novWeeklyData = [];
         let novPassesCache = {}; // "dev_week" -> Array of passes
         let novAllPasses = [];
+        let novScopedPasses = [];
         let sortColumn = 'time';
         let sortAsc = false;
         let currentPage = 1;
@@ -1642,6 +1676,46 @@
         let isDemoMode = Boolean(window.PREDICTIVEOPS_DEMO);
         const origFetch = window.fetch;
         const historyCache = {}; // device -> { list: [], map: Map }
+
+        function isAbortError(err) {
+            return Boolean(err && (err.name === 'AbortError' || String(err).includes('AbortError')));
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function jsonErrorResponse(message, status = 400) {
+            return new Response(JSON.stringify({ error: message, detail: message }), {
+                status,
+                headers: { 'Content-Type': 'application/json' },
+            });
+        }
+
+        async function parseJsonResponse(resp, label = 'Data request') {
+            if (!resp.ok) {
+                throw new Error(`${label} failed (HTTP ${resp.status})`);
+            }
+            const ct = (resp.headers.get('content-type') || '').toLowerCase();
+            if (!ct.includes('application/json') && !ct.includes('+json')) {
+                throw new Error(`${label} returned unexpected non-JSON response`);
+            }
+            try {
+                return await resp.json();
+            } catch (_) {
+                throw new Error(`${label} returned invalid JSON`);
+            }
+        }
+
+        async function fetchJsonSafe(url, init = undefined, label = 'Data request', useOrigFetch = true) {
+            const resp = useOrigFetch ? await origFetch(url, init) : await fetch(url, init);
+            return await parseJsonResponse(resp, label);
+        }
 
         function enableDemoMode() {
             isDemoMode = true;
@@ -1655,47 +1729,122 @@
             if (txt) txt.textContent = 'Demo Mode (Precomputed)';
         }
 
-        async function ensureHistoryCached(deviceId) {
-            if (historyCache[deviceId]) return historyCache[deviceId];
-            try {
-                const resp = await origFetch(`demo/history_${deviceId}.json`);
-                const data = await resp.json();
-                const list = data.passes || [];
-                const map = new Map();
-                list.forEach(p => { if (p.time) map.set(p.time, p); });
-                historyCache[deviceId] = { list, map };
-                return historyCache[deviceId];
-            } catch (_) {
-                return { list: [], map: new Map() };
+        async function ensureHistoryCached(deviceId, signal = undefined) {
+            if (!JUNE_VALID_DEVICES.includes(deviceId)) {
+                throw new Error(`Unsupported device for June history: ${deviceId}`);
             }
+            if (historyCache[deviceId]) return historyCache[deviceId];
+            const data = await fetchJsonSafe(`demo/history_${deviceId}.json`, signal ? { signal } : undefined, `History (${deviceId})`, true);
+            const list = data.passes || [];
+            const map = new Map();
+            list.forEach(p => { if (p.time) map.set(p.time, p); });
+            historyCache[deviceId] = { list, map };
+            return historyCache[deviceId];
+        }
+
+        async function loadMergedJuneDemo(kind, signal = undefined) {
+            const chunks = await Promise.all(
+                JUNE_VALID_DEVICES.map(dev =>
+                    fetchJsonSafe(`demo/${kind}_${dev}.json`, signal ? { signal } : undefined, `June ${kind} (${dev})`, true)
+                        .then(data => ({ dev, passes: data.passes || [] }))
+                )
+            );
+            const expectedCount = chunks.reduce((acc, c) => acc + c.passes.length, 0);
+            const merged = [];
+            for (const { dev, passes } of chunks) {
+                for (const p of passes) {
+                    merged.push(
+                        kind === 'history'
+                            ? { ...p, device: p.device || dev }
+                            : { ...p, DeviceID: p.DeviceID || dev }
+                    );
+                }
+            }
+            if (merged.length !== expectedCount) {
+                throw new Error(`Merged ${kind} count mismatch (${merged.length} != ${expectedCount})`);
+            }
+            const timeKey = kind === 'history' ? 'time' : 'Time';
+            const devKey = kind === 'history' ? 'device' : 'DeviceID';
+            merged.sort((a, b) => {
+                const sa = String(a[timeKey] || '');
+                const sb = String(b[timeKey] || '');
+                const ta = Date.parse(sa.replace(' ', 'T'));
+                const tb = Date.parse(sb.replace(' ', 'T'));
+                if (!Number.isNaN(ta) && !Number.isNaN(tb) && ta !== tb) {
+                    return ta - tb;
+                }
+                if (sa !== sb) return sa < sb ? -1 : 1;
+                const da = String(a[devKey] || '');
+                const db = String(b[devKey] || '');
+                return da < db ? -1 : (da > db ? 1 : 0);
+            });
+            return merged;
         }
 
         async function handleDemoRequest(urlStr, method, init) {
             enableDemoMode();
+            const reqSignal = init && init.signal ? init.signal : undefined;
+            const fetchOpts = reqSignal ? { signal: reqSignal } : undefined;
 
             if (urlStr === '/health' || urlStr.endsWith('/health')) {
-                return origFetch('demo/health.json');
+                return origFetch('demo/health.json', fetchOpts);
             }
 
             if (urlStr.includes('/devices') && !urlStr.includes('/devices/')) {
-                return origFetch('demo/devices.json');
+                return origFetch('demo/devices.json', fetchOpts);
             }
 
             if (urlStr.includes('/alerts')) {
-                return origFetch('demo/alerts.json');
+                return origFetch('demo/alerts.json', fetchOpts);
             }
 
             const histMatch = urlStr.match(/\/history\/([^?&/]+)/);
             if (histMatch) {
-                const dev = histMatch[1];
-                return origFetch(`demo/history_${dev}.json`);
+                const dev = decodeURIComponent(histMatch[1]);
+                if (dev === 'all') {
+                    try {
+                        const merged = await loadMergedJuneDemo('history', reqSignal);
+                        return new Response(JSON.stringify({ device_id: 'all', count: merged.length, passes: merged }), {
+                            status: 200,
+                            headers: { 'Content-Type': 'application/json' },
+                        });
+                    } catch (err) {
+                        if (isAbortError(err)) throw err;
+                        return jsonErrorResponse(err.message, 502);
+                    }
+                }
+                if (!JUNE_VALID_DEVICES.includes(dev)) {
+                    return jsonErrorResponse(`History unavailable for unsupported device "${dev}" in June mode`, 400);
+                }
+                return origFetch(`demo/history_${dev}.json`, fetchOpts);
             }
 
             const repMatch = urlStr.match(/\/replay\/([^?&/]+)/);
             if (repMatch) {
-                const dev = repMatch[1];
-                ensureHistoryCached(dev);
-                return origFetch(`demo/replay_${dev}.json`);
+                const dev = decodeURIComponent(repMatch[1]);
+                if (dev === 'all') {
+                    try {
+                        await Promise.all(JUNE_VALID_DEVICES.map(d => ensureHistoryCached(d, reqSignal)));
+                        const merged = await loadMergedJuneDemo('replay', reqSignal);
+                        return new Response(JSON.stringify({ device_id: 'all', count: merged.length, passes: merged }), {
+                            status: 200,
+                            headers: { 'Content-Type': 'application/json' },
+                        });
+                    } catch (err) {
+                        if (isAbortError(err)) throw err;
+                        return jsonErrorResponse(err.message, 502);
+                    }
+                }
+                if (!JUNE_VALID_DEVICES.includes(dev)) {
+                    return jsonErrorResponse(`Replay requires selecting a detector or All Devices (invalid: "${dev}")`, 400);
+                }
+                try {
+                    await ensureHistoryCached(dev, reqSignal);
+                } catch (err) {
+                    if (isAbortError(err)) throw err;
+                    return jsonErrorResponse(err.message, 502);
+                }
+                return origFetch(`demo/replay_${dev}.json`, fetchOpts);
             }
 
             if (urlStr.includes('/simulate_fault')) {
@@ -1711,7 +1860,10 @@
                     mag = parseInt(q.get('ramp_magnitude') || '20', 10);
                     len = parseInt(q.get('ramp_length') || '20', 10);
                 }
-                return origFetch(`demo/sim_${dev}_${side}_${mag}_${len}.json`);
+                if (!JUNE_VALID_DEVICES.includes(dev) || !['left', 'right'].includes(side) || ![10, 20, 30, 40].includes(mag) || ![10, 20, 30].includes(len)) {
+                    return jsonErrorResponse(`No precomputed stress-test scenario for ${dev} (${side}, +${mag}°C, ${len} passes)`, 400);
+                }
+                return origFetch(`demo/sim_${dev}_${side}_${mag}_${len}.json`, fetchOpts);
             }
 
             if (urlStr.includes('/score')) {
@@ -1719,9 +1871,15 @@
                 if (init && init.body) {
                     try { body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body; } catch (_) { }
                 }
-                const dev = body.DeviceID || 'HABD-BGP-1';
+                const dev = JUNE_VALID_DEVICES.includes(body.DeviceID) ? body.DeviceID : 'HABD-BGP-1';
                 const pTime = body.Time;
-                const cache = await ensureHistoryCached(dev);
+                let cache;
+                try {
+                    cache = await ensureHistoryCached(dev, reqSignal);
+                } catch (err) {
+                    if (isAbortError(err)) throw err;
+                    return jsonErrorResponse(`Unable to score pass for ${dev}: ${err.message}`, 502);
+                }
                 const match = pTime ? cache.map.get(pTime) : null;
 
                 if (match) {
@@ -1790,7 +1948,8 @@
                     const customInit = { ...init, signal: controller.signal };
                     const resp = await origFetch(resource, customInit);
                     clearTimeout(timeoutId);
-                    if (resp.ok) return resp;
+                    const ct = (resp.headers.get('content-type') || '').toLowerCase();
+                    if (resp.ok && (ct.includes('application/json') || ct.includes('+json'))) return resp;
                     return handleDemoRequest(urlStr, method, init);
                 } catch (_) {
                     return handleDemoRequest(urlStr, method, init);
@@ -1831,90 +1990,241 @@
             return `${day} ${mon} ${hh}:${mm}`;
         }
 
-        // ── Init ────────────────────────────────────────────────────────────────────
+        // ── Init & Dataset Switching ────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', async () => {
             initMainChart();
-            document.getElementById('deviceSelect').addEventListener('change', onDeviceChange);
+            const dsSelect = document.getElementById('datasetSelect');
+            if (dsSelect) dsSelect.value = 'june';
             await checkHealth();
-            await loadInitialData();
+            await switchDataset('june');
         });
 
         async function checkHealth() {
+            const dot = document.getElementById('statusDot');
+            const txt = document.getElementById('statusText');
+            const banner = document.getElementById('apiUnreachableBanner');
+            const preferLiveApi = window.location.port === '8000' || window.location.search.includes('live=1');
+
+            if (!isDemoMode && preferLiveApi) {
+                try {
+                    const d = await fetchJsonSafe(API + '/health', undefined, 'Health check', false);
+                    if (d && d.status === 'healthy') {
+                        if (dot) dot.style.background = isDemoMode ? 'var(--accent-blue)' : 'var(--accent-green)';
+                        if (txt) txt.textContent = isDemoMode ? 'Connected – Demo Mode' : ('Connected – v' + d.config_version);
+                        if (banner) banner.style.display = 'none';
+                        return;
+                    }
+                } catch (_) {
+                    // Fall back to static demo health check
+                }
+            }
+
             try {
-                const resp = await fetch(API + '/health');
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const d = await resp.json();
-                const dot = document.getElementById('statusDot');
-                const txt = document.getElementById('statusText');
-                const banner = document.getElementById('apiUnreachableBanner');
-                if (d.status === 'healthy') {
-                    dot.style.background = isDemoMode ? 'var(--accent-blue)' : 'var(--accent-green)';
-                    txt.textContent = isDemoMode ? 'Connected – Demo Mode' : ('Connected – v' + d.config_version);
-                    banner.style.display = 'none';
+                const d = await fetchJsonSafe('demo/health.json', undefined, 'Demo health check', true);
+                if (d && d.status === 'healthy') {
+                    enableDemoMode();
+                    return;
                 }
-            } catch (_) {
-                if (!isDemoMode) enableDemoMode();
+                throw new Error('Unexpected demo health payload');
+            } catch (err) {
+                console.error('Demo health check failed:', err);
+                if (dot) dot.style.background = 'var(--accent-red)';
+                if (txt) txt.textContent = 'Demo Health Error';
             }
         }
 
-        async function loadInitialData() {
-            if (currentDataset === 'june') {
-                document.getElementById('novemberPanels').style.display = 'none';
-                document.getElementById('novFilterControls').style.display = 'none';
-                document.getElementById('novPatternToggleWrap').style.display = 'none';
-                document.getElementById('alertsFeedTitle').textContent = '🚨 Alerts & Event Feed';
-                document.getElementById('simDatasetBadge').textContent = 'Runs on: Review-2 June 2026 test passes';
-                document.getElementById('simSubtitle').textContent = 'Synthetic temperature rise injected into real Review-2 (June 2026) test-split HABD sequences; not a bearing-failure model.';
-                preloadJuneStoredPasses();
-                fetchAlertsFeed();
+        function populateDeviceOptions(dataset) {
+            const sel = document.getElementById('deviceSelect');
+            if (!sel) return;
+            const opts = DEVICE_OPTIONS_BY_DATASET[dataset] || DEVICE_OPTIONS_BY_DATASET.june;
+            sel.innerHTML = opts
+                .map((o, idx) => `<option value="${escapeHtml(o.value)}"${idx === 0 ? ' selected' : ''}>${escapeHtml(o.label)}</option>`)
+                .join('');
+            sel.value = opts[0].value;
+        }
+
+        function populateRakeFilter(passesList, preserveSelection = false) {
+            const sel = document.getElementById('filterRake');
+            if (!sel) return;
+            const prev = preserveSelection ? sel.value : 'all';
+            const rakes = Array.from(
+                new Set(
+                    (passesList || [])
+                        .map(p => p.rakeType)
+                        .filter(r => r && r !== '—')
+                )
+            ).sort();
+            const optionsHtml = ['<option value="all">All Rake Groups</option>']
+                .concat(rakes.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`));
+            sel.innerHTML = optionsHtml.join('');
+            sel.value = (prev && prev !== 'all' && rakes.includes(prev)) ? prev : 'all';
+        }
+
+        function resetCardsForDataset(dataset) {
+            document.getElementById('cardTotal').textContent = '0';
+            document.getElementById('cardNormal').textContent = '0';
+            document.getElementById('cardWatch').textContent = '0';
+            document.getElementById('cardAlert').textContent = '0';
+            document.getElementById('cardPattern').textContent = '0';
+            const patternSubEl = document.getElementById('cardPatternSub');
+            if (dataset === 'june') {
+                document.getElementById('cardTotalSub').textContent = JUNE_CARD_SUBTITLES.total;
+                document.getElementById('cardWatchSub').textContent = JUNE_CARD_SUBTITLES.watch;
+                document.getElementById('cardAlertSub').textContent = JUNE_CARD_SUBTITLES.alert;
+                if (patternSubEl) patternSubEl.textContent = JUNE_CARD_SUBTITLES.pattern;
             } else {
-                document.getElementById('novemberPanels').style.display = 'block';
-                document.getElementById('novFilterControls').style.display = 'inline-flex';
-                document.getElementById('novPatternToggleWrap').style.display = 'inline-flex';
-                document.getElementById('simDatasetBadge').textContent = 'Runs on: June 2026 test passes (not November telemetry)';
-                document.getElementById('simSubtitle').textContent = 'Uses real Review-2 (June 2026) test-split HABD sequences with synthetic temperature ramps (does not run on November passes; see Retraining table above for 480-trial stress-test results); not a bearing-failure model.';
-                await loadNovemberMode();
+                document.getElementById('cardTotalSub').textContent = NOV_CARD_SUBTITLES.total;
+                document.getElementById('cardWatchSub').textContent = 'loading rate...';
+                document.getElementById('cardAlertSub').textContent = 'loading rate...';
+                if (patternSubEl) patternSubEl.textContent = NOV_CARD_SUBTITLES.pattern;
             }
         }
 
-        async function onDatasetChange(val) {
-            currentDataset = val;
+        function resetMainChart(dataset) {
+            if (!mainChart) return;
+            const titleEl = document.getElementById('mainChartTitle');
+            const subEl = document.getElementById('mainChartSubtitle');
+            if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time';
+            if (subEl) subEl.textContent = '';
+
+            mainChart.data.labels = [];
+            mainChart.data.datasets.forEach((ds, idx) => {
+                ds.data = [];
+                if (dataset === 'june') {
+                    ds.hidden = idx >= 7;
+                } else {
+                    ds.hidden = false;
+                }
+            });
+            mainChart.data.datasets[0].label = 'Max Temp (°C)';
+            mainChart.data.datasets[6].label = (dataset === 'june') ? 'Static Limit (°C)' : 'Static Limit 90°C (Freight)';
+            mainChart.update('none');
+        }
+
+        function resetTableUI(loadingText = 'Loading passes...') {
+            const tbody = document.getElementById('passesBody');
+            if (tbody) {
+                tbody.innerHTML = `<tr><td colspan="9" class="empty-state">${escapeHtml(loadingText)}</td></tr>`;
+            }
+            const pageInfoEl = document.getElementById('tablePageInfo');
+            const pageNumEl = document.getElementById('tablePageNum');
+            const prevBtn = document.getElementById('tablePrevBtn');
+            const nextBtn = document.getElementById('tableNextBtn');
+            if (pageInfoEl) pageInfoEl.textContent = 'Showing 0 of 0';
+            if (pageNumEl) pageNumEl.textContent = 'Page 1 of 1';
+            if (prevBtn) prevBtn.disabled = true;
+            if (nextBtn) nextBtn.disabled = true;
+        }
+
+        async function switchDataset(val) {
+            const dataset = (val === 'november') ? 'november' : 'june';
+            activeDatasetToken += 1;
+            passesLoadToken += 1;
+            const token = activeDatasetToken;
+            if (datasetAbortController) datasetAbortController.abort();
+            datasetAbortController = new AbortController();
+            if (passesAbortController) passesAbortController.abort();
+            passesAbortController = new AbortController();
+            const dsSignal = datasetAbortController.signal;
+            currentDataset = dataset;
+
+            const dsSelect = document.getElementById('datasetSelect');
+            if (dsSelect && dsSelect.value !== dataset) dsSelect.value = dataset;
+
             stopReplay();
+            document.getElementById('replayStatus').textContent = '';
+            closeDetailModal();
+
+            scoredPasses = [];
+            novScopedPasses = [];
+            tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
             selectedDayFilter = null;
+            sortColumn = 'time';
+            sortAsc = false;
             currentPage = 1;
-            if (currentDataset === 'june') {
+            document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
+
+            populateDeviceOptions(dataset);
+            const weekSel = document.getElementById('novWeekSelect');
+            if (weekSel) weekSel.value = 'all';
+            const speedSel = document.getElementById('novSpeedSelect');
+            if (speedSel) speedSel.value = '5';
+            const patternToggle = document.getElementById('novIncludePatternToggle');
+            if (patternToggle) patternToggle.checked = false;
+
+            const filterTier = document.getElementById('filterTier');
+            if (filterTier) filterTier.value = 'all';
+            populateRakeFilter([]);
+            const filterDir = document.getElementById('filterDir');
+            if (filterDir) filterDir.value = 'all';
+            updateFilterChips();
+
+            const simDevice = document.getElementById('simDevice');
+            if (simDevice) simDevice.value = 'HABD-BGP-1';
+            const simSide = document.getElementById('simSide');
+            if (simSide) simSide.value = 'left';
+            const simMag = document.getElementById('simMag');
+            if (simMag) simMag.value = '20';
+            const simLen = document.getElementById('simLen');
+            if (simLen) simLen.value = '20';
+            const simResults = document.getElementById('simResults');
+            if (simResults) simResults.classList.remove('visible');
+            const simSummary = document.getElementById('simSummary');
+            if (simSummary) simSummary.innerHTML = '';
+            if (simChart) {
+                simChart.destroy();
+                simChart = null;
+            }
+
+            resetCardsForDataset(dataset);
+            resetMainChart(dataset);
+            resetTableUI('Loading stored passes...');
+
+            document.getElementById('alertsFeedTitle').textContent = '🚨 Alerts & Event Feed';
+            document.getElementById('alertsList').innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:10px;">Loading alerts feed...</div>`;
+
+            if (dataset === 'june') {
                 document.getElementById('novemberPanels').style.display = 'none';
                 document.getElementById('novFilterControls').style.display = 'none';
                 document.getElementById('novPatternToggleWrap').style.display = 'none';
-                document.getElementById('alertsFeedTitle').textContent = '🚨 Alerts & Event Feed';
-                document.getElementById('tableTitle').textContent = 'Recent Passes (last 30)';
+                document.getElementById('tableTitle').textContent = 'Recent Passes (All 3 Detectors)';
                 document.getElementById('simDatasetBadge').textContent = 'Runs on: Review-2 June 2026 test passes';
                 document.getElementById('simSubtitle').textContent = 'Synthetic temperature rise injected into real Review-2 (June 2026) test-split HABD sequences; not a bearing-failure model.';
-                if (document.getElementById('deviceSelect').value === 'all') {
-                    document.getElementById('deviceSelect').value = 'HABD-BGP-1';
-                }
-                preloadJuneStoredPasses();
-                fetchAlertsFeed();
+                await Promise.all([
+                    preloadJuneStoredPasses(token, passesLoadToken, passesAbortController.signal),
+                    fetchAlertsFeed(token, dsSignal),
+                ]);
             } else {
                 document.getElementById('novemberPanels').style.display = 'block';
                 document.getElementById('novFilterControls').style.display = 'inline-flex';
                 document.getElementById('novPatternToggleWrap').style.display = 'inline-flex';
                 document.getElementById('tableTitle').textContent = 'November Out-of-Time Passes';
-                document.getElementById('deviceSelect').value = 'all';
-                document.getElementById('novWeekSelect').value = 'all';
                 document.getElementById('simDatasetBadge').textContent = 'Runs on: June 2026 test passes (not November telemetry)';
                 document.getElementById('simSubtitle').textContent = 'Uses real Review-2 (June 2026) test-split HABD sequences with synthetic temperature ramps (does not run on November passes; see Retraining table above for 480-trial stress-test results); not a bearing-failure model.';
-                await loadNovemberMode();
+                await loadNovemberMode(token, dsSignal);
             }
         }
 
+        async function onDatasetChange(val) {
+            await switchDataset(val);
+        }
+
         // ── June Data Loading ───────────────────────────────────────────────────────
-        async function preloadJuneStoredPasses() {
+        async function preloadJuneStoredPasses(token = activeDatasetToken, loadToken = passesLoadToken, signal = passesAbortController?.signal) {
             const device = document.getElementById('deviceSelect').value;
+            if (device !== 'all' && !JUNE_VALID_DEVICES.includes(device)) {
+                resetTableUI(`Select a valid detector for June mode (${device}).`);
+                return;
+            }
+            const titleEl = document.getElementById('tableTitle');
+            if (titleEl) {
+                titleEl.textContent = device === 'all' ? 'Recent Passes (All 3 Detectors)' : `Recent Passes (${device})`;
+            }
             try {
-                const resp = await fetch(API + `/history/${device}?n=30`);
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const data = await resp.json();
+                const limit = device === 'all' ? 120 : 30;
+                const resp = await fetch(API + `/history/${device}?n=${limit}`, signal ? { signal } : undefined);
+                const data = await parseJsonResponse(resp, `June history (${device})`);
+                if (token !== activeDatasetToken || loadToken !== passesLoadToken || currentDataset !== 'june') return;
                 const passes = data.passes || [];
 
                 scoredPasses = [];
@@ -1927,7 +2237,7 @@
                     const tier = p.combined_tier || 'Normal';
                     scoredPasses.push({
                         time: p.time,
-                        device: device,
+                        device: p.device || p.DeviceID || device,
                         trainNo: p.train_no || '—',
                         dir: p.direction || p.train_dir || '—',
                         maxTemp: maxTemp,
@@ -1953,29 +2263,46 @@
                     if (p.pattern_anomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
                 });
 
+                currentPage = 1;
+                populateRakeFilter(scoredPasses, false);
                 updateCards();
                 updateChart();
                 renderFilteredTable();
             } catch (err) {
-                console.warn('Could not preload June passes:', err);
+                if (isAbortError(err) || token !== activeDatasetToken || loadToken !== passesLoadToken || currentDataset !== 'june') return;
+                console.error('Failed to preload June passes:', err);
+                scoredPasses = [];
+                tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+                updateCards();
+                resetMainChart('june');
+                resetTableUI(`Unable to load June passes: ${err.message}`);
             }
         }
 
         // ── November Data Loading ───────────────────────────────────────────────────
-        async function loadNovemberMode() {
+        async function loadNovemberMode(token = activeDatasetToken, signal = datasetAbortController?.signal) {
             try {
-                // 1. Overview
-                const ovResp = await origFetch('demo/nov/overview.json');
-                const overview = await ovResp.json();
+                // 1-4. Load overview, inspected event, data quality, and calibration summary
+                const fetchInit = signal ? { signal } : undefined;
+                const [overview, iev, dq, cal] = await Promise.all([
+                    fetchJsonSafe('demo/nov/overview.json', fetchInit, 'November overview', true),
+                    fetchJsonSafe('demo/nov/inspected_event.json', fetchInit, 'Inspected event', true),
+                    fetchJsonSafe('demo/nov/data_quality.json', fetchInit, 'Data quality summary', true),
+                    fetchJsonSafe('demo/nov/calibration_agreement.json', fetchInit, 'Calibration agreement', true),
+                ]);
+                if (token !== activeDatasetToken || currentDataset !== 'november') return;
 
                 document.getElementById('cardTotal').textContent = overview.total_passes;
-                document.getElementById('cardTotalSub').textContent = '1 Oct – 13 Nov (43.5d)';
+                document.getElementById('cardTotalSub').textContent = NOV_CARD_SUBTITLES.total;
                 document.getElementById('cardNormal').textContent = overview.tier_counts.normal;
                 document.getElementById('cardWatch').textContent = overview.tier_counts.watch;
                 document.getElementById('cardWatchSub').textContent = `${overview.rates.watch_rate_pct}% [${overview.rates.watch_ci_95[0]}, ${overview.rates.watch_ci_95[1]}%]`;
                 document.getElementById('cardAlert').textContent = overview.tier_counts.alert;
                 document.getElementById('cardAlertSub').textContent = `${overview.rates.alert_rate_pct}% [${overview.rates.alert_ci_95[0]}, ${overview.rates.alert_ci_95[1]}%]`;
                 document.getElementById('cardPattern').textContent = `${overview.pattern_anomalies.count} (${overview.pattern_anomalies.share_pct}%)`;
+                if (document.getElementById('cardPatternSub')) {
+                    document.getElementById('cardPatternSub').textContent = NOV_CARD_SUBTITLES.pattern;
+                }
 
                 // Render Daily Strip
                 renderDailyStrip(overview.daily_strip);
@@ -1986,9 +2313,7 @@
                     document.getElementById('novStaticRuleNote').textContent = `Static HABD rule: ${overview.static_exceeded.alarm_thresholds} — ${overview.static_exceeded.count} exceeded.`;
                 }
 
-                // 2. Inspected Event Card
-                const ievResp = await origFetch('demo/nov/inspected_event.json');
-                const iev = await ievResp.json();
+                // Inspected Event Card
                 document.getElementById('ievTrain').textContent = iev.train_no;
                 document.getElementById('ievTimeDev').textContent = `${iev.time} • ${iev.device_id}`;
                 document.getElementById('ievRakeDir').textContent = `${iev.rake_group} (${iev.rake_type}) • ${iev.direction}`;
@@ -2007,21 +2332,17 @@
                     document.getElementById('ievHiScale').textContent = iev.health_index_scale || 'Health Index = 100 x (1 - share of clean training passes scoring at or below this pass). Watch at about 5 (95th percentile of clean scores), Alert at about 1 (99th percentile).';
                 }
                 document.getElementById('ievStatic').textContent = iev.static_status;
-                document.getElementById('ievRemark').innerHTML = `&ldquo;${iev.staff_remark}&rdquo;`;
+                document.getElementById('ievRemark').innerHTML = `&ldquo;${escapeHtml(iev.staff_remark)}&rdquo;`;
                 document.getElementById('ievCaveat').textContent = iev.context_and_caveat;
 
-                // 3. Data Quality Panel
-                const dqResp = await origFetch('demo/nov/data_quality.json');
-                const dq = await dqResp.json();
+                // Data Quality Panel
                 document.getElementById('dqDuplicates').textContent = dq.duplicates_dropped;
                 document.getElementById('dqSpeed').textContent = `${dq.speed_replaced} (${dq.speed_breakdown.june} June, ${dq.speed_breakdown.november} Nov)`;
                 document.getElementById('dqFlat').textContent = dq.flat_sensor_flags.summary || `${dq.flat_sensor_flags.june} June, ${dq.flat_sensor_flags.november} November, ${dq.flat_sensor_flags.excluded_from_fitting} excluded from fitting in the retrain experiment`;
                 document.getElementById('dqGap').textContent = `${dq.bgp2_gap.duration_hours}h on ${dq.bgp2_gap.date}`;
                 document.getElementById('dqUnseenRakes').textContent = `${dq.unseen_rake_codes.codes.join(', ')} (${dq.unseen_rake_codes.total_unseen_passes} passes, mapped to FREIGHT_OTHER)`;
 
-                // 4. Calibration Agreement Panel
-                const calResp = await origFetch('demo/nov/calibration_agreement.json');
-                const cal = await calResp.json();
+                // Calibration Agreement Panel
                 const win = cal.window_2026_10_01_to_2026_11_13;
                 const hwh = cal.sheet_hwh;
                 if (document.getElementById('calWindowStat')) {
@@ -2043,11 +2364,18 @@
                 renderCalibrationHistogram(cal.histogram);
 
                 // 5. Ensure all November passes are cached for Alerts Feed & load selected chunk
-                await ensureAllNovPassesLoaded();
+                await ensureAllNovPassesLoaded(token, signal);
+                if (token !== activeDatasetToken || currentDataset !== 'november') return;
                 renderNovemberAlertsFeed();
-                await loadNovPasses();
+                await loadNovPasses(token, passesLoadToken, passesAbortController?.signal);
             } catch (err) {
+                if (isAbortError(err) || token !== activeDatasetToken || currentDataset !== 'november') return;
                 console.error('Failed to load November mode:', err);
+                resetTableUI(`Unable to load November data: ${err.message}`);
+                const alertsEl = document.getElementById('alertsList');
+                if (alertsEl) {
+                    alertsEl.innerHTML = `<div style="font-size:0.82rem;color:var(--accent-red);padding:10px;">Unable to load November alerts: ${escapeHtml(err.message)}</div>`;
+                }
             }
         }
 
@@ -2185,85 +2513,175 @@
             };
         }
 
-        async function ensureAllNovPassesLoaded() {
+        async function ensureAllNovPassesLoaded(token = activeDatasetToken, signal = datasetAbortController?.signal) {
             const allDevs = ['HABD-BGP-1', 'HABD-BGP-2', 'HABD-BHLE-1'];
             const allWks = [40, 41, 42, 43, 44, 45, 46];
-            const tasks = [];
+            const pending = [];
             for (const d of allDevs) {
                 for (const wk of allWks) {
                     const cacheKey = `${d}_${wk}`;
                     if (!novPassesCache[cacheKey]) {
-                        tasks.push((async () => {
-                            try {
-                                const resp = await origFetch(`demo/nov/passes_${d}_week${wk}.json`);
-                                novPassesCache[cacheKey] = await resp.json();
-                            } catch (err) {
-                                console.warn(`Could not load passes for ${cacheKey}:`, err);
-                                novPassesCache[cacheKey] = [];
-                            }
-                        })());
+                        pending.push({ cacheKey, url: `demo/nov/passes_${d}_week${wk}.json` });
                     }
                 }
             }
-            if (tasks.length > 0) await Promise.all(tasks);
+            if (pending.length > 0) {
+                const concurrency = Math.min(4, pending.length);
+                let cursor = 0;
+                const worker = async () => {
+                    while (cursor < pending.length && token === activeDatasetToken) {
+                        const job = pending[cursor++];
+                        novPassesCache[job.cacheKey] = await fetchJsonSafe(
+                            job.url,
+                            signal ? { signal } : undefined,
+                            `November passes (${job.cacheKey})`,
+                            true
+                        );
+                    }
+                };
+                await Promise.all(Array.from({ length: concurrency }, worker));
+            }
+            if (token !== activeDatasetToken) return;
 
             let combined = [];
             for (const d of allDevs) {
                 for (const wk of allWks) {
-                    combined = combined.concat(novPassesCache[`${d}_${wk}`] || []);
+                    const chunk = novPassesCache[`${d}_${wk}`];
+                    if (!Array.isArray(chunk)) {
+                        throw new Error(`Missing cached November chunk ${d}_week${wk}`);
+                    }
+                    combined = combined.concat(chunk);
                 }
             }
-            combined.sort((a, b) => new Date(a.time) - new Date(b.time));
+            combined.sort((a, b) => comparePassRecords(a, b, 'time', 'device_id'));
             novAllPasses = combined.map(mapNovPass);
         }
 
-        async function loadNovPasses() {
+        function comparePassRecords(a, b, timeKey = 'time', devKey = 'device_id') {
+            const sa = String(a[timeKey] || '');
+            const sb = String(b[timeKey] || '');
+            const ta = Date.parse(sa.replace(' ', 'T'));
+            const tb = Date.parse(sb.replace(' ', 'T'));
+            if (!Number.isNaN(ta) && !Number.isNaN(tb) && ta !== tb) {
+                return ta - tb;
+            }
+            if (sa !== sb) return sa < sb ? -1 : 1;
+            const da = String(a[devKey] || '');
+            const db = String(b[devKey] || '');
+            return da < db ? -1 : (da > db ? 1 : 0);
+        }
+
+        function clearReplayStatus(onlyIfIdle = false) {
+            if (onlyIfIdle && replayRunning) return;
+            const el = document.getElementById('replayStatus');
+            if (el) el.textContent = '';
+        }
+
+        function onNovSpeedChange() {
+            clearReplayStatus(true);
+        }
+
+        function onNovPatternToggle() {
+            clearReplayStatus(true);
+            renderNovemberAlertsFeed();
+        }
+
+        function onSimControlChange() {
+            clearReplayStatus(true);
+            const resultsDiv = document.getElementById('simResults');
+            if (resultsDiv) resultsDiv.classList.remove('visible');
+            const summaryDiv = document.getElementById('simSummary');
+            if (summaryDiv) summaryDiv.innerHTML = '';
+        }
+
+        async function loadNovPasses(token = activeDatasetToken, loadToken = passesLoadToken, signal = passesAbortController?.signal) {
             const dev = document.getElementById('deviceSelect').value;
             const weekVal = document.getElementById('novWeekSelect').value;
             const devicesToLoad = dev === 'all' ? ['HABD-BGP-1', 'HABD-BGP-2', 'HABD-BHLE-1'] : [dev];
             const weeksToLoad = weekVal === 'all' ? [40, 41, 42, 43, 44, 45, 46] : [parseInt(weekVal, 10)];
 
-            let allPasses = [];
+            const missing = [];
             for (const d of devicesToLoad) {
                 for (const wk of weeksToLoad) {
                     const cacheKey = `${d}_${wk}`;
                     if (!novPassesCache[cacheKey]) {
-                        try {
-                            const resp = await origFetch(`demo/nov/passes_${d}_week${wk}.json`);
-                            novPassesCache[cacheKey] = await resp.json();
-                        } catch (err) {
-                            console.warn(`Could not load passes for ${cacheKey}:`, err);
-                            novPassesCache[cacheKey] = [];
-                        }
+                        missing.push({ cacheKey, url: `demo/nov/passes_${d}_week${wk}.json` });
                     }
-                    allPasses = allPasses.concat(novPassesCache[cacheKey]);
                 }
             }
 
-            allPasses.sort((a, b) => new Date(a.time) - new Date(b.time));
+            try {
+                if (missing.length > 0) {
+                    const concurrency = Math.min(4, missing.length);
+                    let cursor = 0;
+                    const worker = async () => {
+                        while (cursor < missing.length && token === activeDatasetToken && loadToken === passesLoadToken) {
+                            const job = missing[cursor++];
+                            novPassesCache[job.cacheKey] = await fetchJsonSafe(
+                                job.url,
+                                signal ? { signal } : undefined,
+                                `November passes (${job.cacheKey})`,
+                                true
+                            );
+                        }
+                    };
+                    await Promise.all(Array.from({ length: concurrency }, worker));
+                }
+                if (token !== activeDatasetToken || loadToken !== passesLoadToken || currentDataset !== 'november') return;
 
-            scoredPasses = allPasses.map(mapNovPass);
+                let allPasses = [];
+                for (const d of devicesToLoad) {
+                    for (const wk of weeksToLoad) {
+                        const chunk = novPassesCache[`${d}_${wk}`];
+                        if (!Array.isArray(chunk)) {
+                            throw new Error(`Missing November chunk ${d}_week${wk}`);
+                        }
+                        allPasses = allPasses.concat(chunk);
+                    }
+                }
+                allPasses.sort((a, b) => comparePassRecords(a, b, 'time', 'device_id'));
 
-            tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
-            scoredPasses.forEach(p => {
-                tierCounts[p.tier] = (tierCounts[p.tier] || 0) + 1;
-                if (p.patternAnomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
-            });
+                scoredPasses = allPasses.map(mapNovPass);
+                novScopedPasses = scoredPasses.slice();
 
-            currentPage = 1;
-            updateChart();
-            renderFilteredTable();
+                tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+                scoredPasses.forEach(p => {
+                    tierCounts[p.tier] = (tierCounts[p.tier] || 0) + 1;
+                    if (p.patternAnomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
+                });
+
+                currentPage = 1;
+                populateRakeFilter(scoredPasses, true);
+                updateChart();
+                renderFilteredTable();
+            } catch (err) {
+                if (isAbortError(err) || token !== activeDatasetToken || loadToken !== passesLoadToken || currentDataset !== 'november') return;
+                console.error('Failed to load November passes:', err);
+                scoredPasses = [];
+                novScopedPasses = [];
+                tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+                updateCards();
+                resetMainChart('november');
+                resetTableUI(`Unable to load November passes: ${err.message}`);
+                const st = document.getElementById('replayStatus');
+                if (st) st.textContent = `Unable to load November passes: ${err.message}`;
+            }
         }
 
         function onNovWeekChange() {
             stopReplay();
+            clearReplayStatus(false);
+            passesLoadToken += 1;
+            if (passesAbortController) passesAbortController.abort();
+            passesAbortController = new AbortController();
             currentPage = 1;
-            loadNovPasses();
+            loadNovPasses(activeDatasetToken, passesLoadToken, passesAbortController.signal);
         }
 
         let selectedDayFilter = null;
 
         function filterByDay(dateStr) {
+            clearReplayStatus(true);
             if (selectedDayFilter === dateStr) {
                 selectedDayFilter = null;
                 document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
@@ -2281,6 +2699,7 @@
         }
 
         function clearDayFilter() {
+            clearReplayStatus(true);
             selectedDayFilter = null;
             document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
             currentPage = 1;
@@ -2294,6 +2713,8 @@
         }
 
         function clearDeviceFilter() {
+            stopReplay();
+            clearReplayStatus(false);
             document.getElementById('deviceSelect').value = 'all';
             onDeviceChange();
         }
@@ -2489,6 +2910,7 @@
                             title: { display: true, text: 'Temperature (°C)', color: '#8b8fa3', font: { size: 11 } },
                             ticks: { color: '#5a5e72', font: { size: 10 } },
                             grid: { color: 'rgba(45,49,64,0.3)' },
+                            min: 20,
                         },
                         y1: {
                             position: 'right',
@@ -2510,6 +2932,14 @@
             return `${parts[2]} ${months[parseInt(parts[1], 10) - 1]}`;
         }
 
+        function applyTempAxisBounds(tempValues) {
+            if (!mainChart || !mainChart.options || !mainChart.options.scales || !mainChart.options.scales.y) return;
+            const valid = (tempValues || []).filter(v => typeof v === 'number' && Number.isFinite(v));
+            mainChart.options.scales.y.min = valid.length > 0 && Math.min(...valid) < 20
+                ? Math.floor(Math.min(...valid) - 2)
+                : 20;
+        }
+
         function updateChart() {
             const titleEl = document.getElementById('mainChartTitle');
             const subEl = document.getElementById('mainChartSubtitle');
@@ -2519,9 +2949,11 @@
                 if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time';
                 if (subEl) subEl.textContent = '';
 
+                const juneTemps = scoredPasses.map(p => p.maxTemp);
+                applyTempAxisBounds(juneTemps);
                 mainChart.data.labels = scoredPasses.map(p => formatDateTime(p.time));
                 mainChart.data.datasets[0].label = 'Max Temp (°C)';
-                mainChart.data.datasets[0].data = scoredPasses.map(p => p.maxTemp);
+                mainChart.data.datasets[0].data = juneTemps;
                 mainChart.data.datasets[0].pointRadius = 3;
                 mainChart.data.datasets[0].borderWidth = 2;
                 mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
@@ -2554,8 +2986,8 @@
                 return;
             }
 
-            // November mode: All Weeks -> Daily aggregation; Single Week or Single Day (or Replay) -> Per-Pass
-            const isDailyView = (weekVal === 'all' && !selectedDayFilter && !replayRunning);
+            // November mode: All Weeks -> Daily aggregation; Single Week or Single Day -> Per-Pass
+            const isDailyView = (weekVal === 'all' && !selectedDayFilter);
 
             if (isDailyView) {
                 if (titleEl) titleEl.textContent = 'Temperature & Health Index Over Time (All Weeks: Daily Max Temp)';
@@ -2578,6 +3010,7 @@
 
                 const dailyEntries = Array.from(dayMap.values()).sort((a, b) => a.date.localeCompare(b.date));
                 const labels = dailyEntries.map(d => d.label);
+                const dailyTemps = dailyEntries.map(d => d.maxTemp);
                 const alertPoints = [];
                 const watchPoints = [];
                 scoredPasses.forEach(p => {
@@ -2585,10 +3018,13 @@
                     if (p.tier === 'Alert') alertPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
                     else if (p.tier === 'Watch') watchPoints.push({ x: lbl, y: p.maxTemp, passMeta: p });
                 });
+                applyTempAxisBounds(
+                    dailyTemps.concat(alertPoints.map(pt => pt.y), watchPoints.map(pt => pt.y))
+                );
 
                 mainChart.data.labels = labels;
                 mainChart.data.datasets[0].label = 'Daily Max Temp (°C)';
-                mainChart.data.datasets[0].data = dailyEntries.map(d => d.maxTemp);
+                mainChart.data.datasets[0].data = dailyTemps;
                 mainChart.data.datasets[0].pointRadius = 2.5;
                 mainChart.data.datasets[0].borderWidth = 2;
                 mainChart.data.datasets[1].hidden = true;
@@ -2620,6 +3056,8 @@
                 if (subEl) subEl.textContent = `${visiblePasses.length} passes plotted individually; Alert and Watch passes are marked as points.`;
 
                 const labels = visiblePasses.map(p => formatDateTime(p.time));
+                const passTemps = visiblePasses.map(p => p.maxTemp);
+                applyTempAxisBounds(passTemps);
                 const alertPoints = [];
                 const watchPoints = [];
                 visiblePasses.forEach(p => {
@@ -2631,7 +3069,7 @@
                 const dense = visiblePasses.length > 200;
                 mainChart.data.labels = labels;
                 mainChart.data.datasets[0].label = 'Max Temp (°C)';
-                mainChart.data.datasets[0].data = visiblePasses.map(p => p.maxTemp);
+                mainChart.data.datasets[0].data = passTemps;
                 mainChart.data.datasets[0].pointRadius = dense ? 0 : 2.5;
                 mainChart.data.datasets[0].borderWidth = dense ? 1.5 : 2;
                 mainChart.data.datasets[1].label = 'Min Health Index (Driving)';
@@ -2666,11 +3104,13 @@
 
         // ── Table Filtering, Sorting & Pagination ──────────────────────────────────
         function resetPageAndFilter() {
+            clearReplayStatus(true);
             currentPage = 1;
             renderFilteredTable();
         }
 
         function changeTablePage(delta) {
+            clearReplayStatus(true);
             currentPage += delta;
             renderFilteredTable();
         }
@@ -2708,6 +3148,7 @@
         }
 
         function sortTable(col) {
+            clearReplayStatus(true);
             if (sortColumn === col) {
                 sortAsc = !sortAsc;
             } else {
@@ -2785,6 +3226,15 @@
             document.getElementById('cardWatch').textContent = tierCounts.Watch || 0;
             document.getElementById('cardAlert').textContent = tierCounts.Alert || 0;
             document.getElementById('cardPattern').textContent = tierCounts.Pattern || 0;
+            const patternSubEl = document.getElementById('cardPatternSub');
+            if (currentDataset === 'june') {
+                document.getElementById('cardTotalSub').textContent = JUNE_CARD_SUBTITLES.total;
+                document.getElementById('cardWatchSub').textContent = JUNE_CARD_SUBTITLES.watch;
+                document.getElementById('cardAlertSub').textContent = JUNE_CARD_SUBTITLES.alert;
+                if (patternSubEl) patternSubEl.textContent = JUNE_CARD_SUBTITLES.pattern;
+            } else if (patternSubEl) {
+                patternSubEl.textContent = NOV_CARD_SUBTITLES.pattern;
+            }
         }
 
         // ── Detail Modal ────────────────────────────────────────────────────────────
@@ -2914,17 +3364,24 @@
             }).join('');
         }
 
-        async function fetchAlertsFeed() {
+        async function fetchAlertsFeed(token = activeDatasetToken, signal = datasetAbortController?.signal) {
             if (currentDataset === 'november') {
-                await ensureAllNovPassesLoaded();
-                renderNovemberAlertsFeed();
+                try {
+                    await ensureAllNovPassesLoaded(token, signal);
+                    if (token !== activeDatasetToken || currentDataset !== 'november') return;
+                    renderNovemberAlertsFeed();
+                } catch (err) {
+                    if (isAbortError(err) || token !== activeDatasetToken || currentDataset !== 'november') return;
+                    console.error('Failed to load November alerts feed:', err);
+                    document.getElementById('alertsList').innerHTML = `<div style="font-size:0.82rem;color:var(--accent-red);padding:10px;">Unable to load alerts feed: ${escapeHtml(err.message)}</div>`;
+                }
                 return;
             }
             const container = document.getElementById('alertsList');
             try {
-                const resp = await fetch(API + '/alerts?limit=50');
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const data = await resp.json();
+                const resp = await fetch(API + '/alerts?limit=50', signal ? { signal } : undefined);
+                const data = await parseJsonResponse(resp, 'Alerts feed');
+                if (token !== activeDatasetToken || currentDataset !== 'june') return;
                 const alerts = data.alerts || [];
 
                 if (alerts.length === 0) {
@@ -2955,33 +3412,65 @@
             </div>`;
                 }).join('');
             } catch (err) {
-                container.innerHTML = `<div style="font-size:0.82rem;color:var(--accent-red);padding:10px;">Failed to load alerts feed.</div>`;
+                if (isAbortError(err) || token !== activeDatasetToken || currentDataset !== 'june') return;
+                console.error('Failed to load June alerts feed:', err);
+                container.innerHTML = `<div style="font-size:0.82rem;color:var(--accent-red);padding:10px;">Unable to load alerts feed: ${escapeHtml(err.message)}</div>`;
             }
         }
 
         // ── Replay ──────────────────────────────────────────────────────────────────
         async function onDeviceChange() {
             stopReplay();
+            clearReplayStatus(false);
+            passesLoadToken += 1;
+            if (passesAbortController) passesAbortController.abort();
+            passesAbortController = new AbortController();
+            currentPage = 1;
             if (currentDataset === 'june') {
-                preloadJuneStoredPasses();
+                await preloadJuneStoredPasses(activeDatasetToken, passesLoadToken, passesAbortController.signal);
             } else {
-                loadNovPasses();
+                await loadNovPasses(activeDatasetToken, passesLoadToken, passesAbortController.signal);
             }
         }
 
         async function startReplay() {
+            if (replayRunning) return;
             const device = document.getElementById('deviceSelect').value;
+            const token = activeDatasetToken;
+            replaySessionId += 1;
+            const sessionId = replaySessionId;
+
+            if (replayTimeout) {
+                clearTimeout(replayTimeout);
+                replayTimeout = null;
+            }
+            if (replayAbortController) replayAbortController.abort();
+            replayAbortController = new AbortController();
+            const replaySignal = replayAbortController.signal;
+
             replayRunning = true;
+            currentPage = 1;
             document.getElementById('replayBtn').disabled = true;
             document.getElementById('stopBtn').disabled = false;
             document.getElementById('replayStatus').textContent = 'Loading replay passes...';
 
             if (currentDataset === 'june') {
+                if (device !== 'all' && !JUNE_VALID_DEVICES.includes(device)) {
+                    document.getElementById('replayStatus').textContent = 'Select a valid detector or All Devices before replaying June passes.';
+                    stopReplay();
+                    return;
+                }
                 scoredPasses = [];
                 tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
+                updateCards();
+                resetMainChart('june');
+                renderFilteredTable();
                 try {
-                    const resp = await fetch(API + `/replay/${device}?n=120`);
-                    const data = await resp.json();
+                    const resp = await fetch(API + `/replay/${device}?n=120`, { signal: replaySignal });
+                    const data = await parseJsonResponse(resp, `June replay (${device})`);
+                    if (!replayRunning || sessionId !== replaySessionId || token !== activeDatasetToken || currentDataset !== 'june') {
+                        return;
+                    }
                     const passes = data.passes || [];
                     if (passes.length === 0) {
                         document.getElementById('replayStatus').textContent = 'No test passes found.';
@@ -2989,26 +3478,49 @@
                         return;
                     }
                     document.getElementById('replayStatus').textContent = `Replaying ${passes.length} passes...`;
-                    await replayJunePasses(passes, 0);
+                    await replayJunePasses(passes, 0, sessionId, token, replaySignal);
                 } catch (err) {
-                    document.getElementById('replayStatus').textContent = 'Error: ' + err.message;
+                    if (isAbortError(err) || sessionId !== replaySessionId || token !== activeDatasetToken) return;
+                    console.error('June replay load failed:', err);
+                    document.getElementById('replayStatus').textContent = 'Replay unavailable: ' + err.message;
                     stopReplay();
                 }
             } else {
                 const speedMultiplier = parseInt(document.getElementById('novSpeedSelect').value || '5', 10);
-                const delay = Math.max(30, Math.floor(300 / speedMultiplier));
-                const originalList = [...scoredPasses];
+                if (novScopedPasses.length === 0) {
+                    await loadNovPasses(token, passesLoadToken, replaySignal);
+                    if (!replayRunning || sessionId !== replaySessionId || token !== activeDatasetToken || currentDataset !== 'november') {
+                        return;
+                    }
+                }
+                const originalList = [...novScopedPasses];
+                if (originalList.length === 0) {
+                    document.getElementById('replayStatus').textContent = 'No November passes available for replay.';
+                    stopReplay();
+                    return;
+                }
                 scoredPasses = [];
                 tierCounts = { Normal: 0, Watch: 0, Alert: 0, Pattern: 0 };
-                replayNovemberPasses(originalList, 0, delay);
+                updateCards();
+                resetMainChart('november');
+                renderFilteredTable();
+
+                const delay = 35;
+                const batchSize = originalList.length <= 120
+                    ? Math.max(1, Math.min(speedMultiplier, 4))
+                    : Math.max(1, Math.ceil((originalList.length / 80) * (speedMultiplier / 5)));
+                replayNovemberPasses(originalList, 0, batchSize, delay, sessionId, token);
             }
         }
 
-        async function replayJunePasses(passes, idx) {
-            if (!replayRunning || idx >= passes.length) {
+        async function replayJunePasses(passes, idx, sessionId = replaySessionId, token = activeDatasetToken, signal = replayAbortController?.signal) {
+            if (!replayRunning || sessionId !== replaySessionId || token !== activeDatasetToken || currentDataset !== 'june') {
+                return;
+            }
+            if (idx >= passes.length) {
                 document.getElementById('replayStatus').textContent = `Done: ${idx} passes scored.`;
                 stopReplay();
-                fetchAlertsFeed();
+                fetchAlertsFeed(token, datasetAbortController?.signal);
                 return;
             }
 
@@ -3017,6 +3529,7 @@
                 const resp = await fetch(API + '/score', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    signal,
                     body: JSON.stringify({
                         'DeviceID': p.DeviceID,
                         'Time': p.Time,
@@ -3030,7 +3543,10 @@
                         'Avg Speed': p['Avg Speed'],
                     }),
                 });
-                const result = await resp.json();
+                const result = await parseJsonResponse(resp, 'Pass scoring');
+                if (!replayRunning || sessionId !== replaySessionId || token !== activeDatasetToken || currentDataset !== 'june') {
+                    return;
+                }
 
                 scoredPasses.push({
                     time: p.Time,
@@ -3060,50 +3576,80 @@
                 tierCounts[result.combined_tier] = (tierCounts[result.combined_tier] || 0) + 1;
                 if (result.pattern_anomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
 
+                populateRakeFilter(scoredPasses, true);
                 updateCards();
                 updateChart();
                 renderFilteredTable();
 
                 document.getElementById('replayStatus').textContent = `Pass ${idx + 1}/${passes.length}`;
             } catch (err) {
-                console.error('Score error:', err);
-            }
-
-            replayTimeout = setTimeout(() => replayJunePasses(passes, idx + 1), 150);
-        }
-
-        function replayNovemberPasses(list, idx, delay) {
-            if (!replayRunning || idx >= list.length) {
-                document.getElementById('replayStatus').textContent = `Done: ${idx} passes replayed.`;
-                stopReplay();
+                if (isAbortError(err)) return;
+                if (sessionId === replaySessionId && token === activeDatasetToken) {
+                    console.error('June pass scoring failed:', err);
+                    document.getElementById('replayStatus').textContent = 'Replay stopped: ' + err.message;
+                    stopReplay();
+                }
                 return;
             }
 
-            const item = list[idx];
-            scoredPasses.push(item);
-            tierCounts[item.tier] = (tierCounts[item.tier] || 0) + 1;
-            if (item.patternAnomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
+            if (replayRunning && sessionId === replaySessionId && token === activeDatasetToken) {
+                replayTimeout = setTimeout(() => replayJunePasses(passes, idx + 1, sessionId, token, signal), 45);
+            }
+        }
 
+        function replayNovemberPasses(list, idx, batchSize, delay, sessionId = replaySessionId, token = activeDatasetToken) {
+            if (!replayRunning || sessionId !== replaySessionId || token !== activeDatasetToken || currentDataset !== 'november') {
+                return;
+            }
+            if (idx >= list.length) {
+                document.getElementById('replayStatus').textContent = `Done: ${list.length} passes replayed.`;
+                stopReplay();
+                updateCards();
+                updateChart();
+                return;
+            }
+
+            const endIdx = Math.min(idx + batchSize, list.length);
+            for (let i = idx; i < endIdx; i++) {
+                const item = list[i];
+                scoredPasses.push(item);
+                tierCounts[item.tier] = (tierCounts[item.tier] || 0) + 1;
+                if (item.patternAnomaly) tierCounts.Pattern = (tierCounts.Pattern || 0) + 1;
+            }
+
+            const lastItem = list[endIdx - 1];
+            updateCards();
             updateChart();
             renderFilteredTable();
 
-            document.getElementById('replayStatus').textContent = `Pass ${idx + 1}/${list.length} (${item.time})`;
-            replayTimeout = setTimeout(() => replayNovemberPasses(list, idx + 1, delay), delay);
+            document.getElementById('replayStatus').textContent = `Pass ${endIdx}/${list.length} (${lastItem.time})`;
+            replayTimeout = setTimeout(() => replayNovemberPasses(list, endIdx, batchSize, delay, sessionId, token), delay);
         }
 
         function stopReplay() {
+            replaySessionId += 1;
             replayRunning = false;
-            if (replayTimeout) clearTimeout(replayTimeout);
+            if (replayAbortController) {
+                replayAbortController.abort();
+                replayAbortController = null;
+            }
+            if (replayTimeout) {
+                clearTimeout(replayTimeout);
+                replayTimeout = null;
+            }
             document.getElementById('replayBtn').disabled = false;
             document.getElementById('stopBtn').disabled = true;
         }
 
         // ── Synthetic Stress Test (Fault Simulation) ────────────────────────────────
         async function runSimulation() {
+            clearReplayStatus(true);
             const device = document.getElementById('simDevice').value;
             const side = document.getElementById('simSide').value;
             const mag = parseFloat(document.getElementById('simMag').value);
             const len = parseInt(document.getElementById('simLen').value);
+            const token = activeDatasetToken;
+            const simSignal = datasetAbortController ? datasetAbortController.signal : undefined;
 
             const resultsDiv = document.getElementById('simResults');
             const summaryDiv = document.getElementById('simSummary');
@@ -3112,13 +3658,10 @@
             try {
                 const resp = await fetch(API + `/simulate_fault?device_id=${device}&side=${side}&ramp_magnitude=${mag}&ramp_length=${len}`, {
                     method: 'POST',
+                    signal: simSignal,
                 });
-                if (!resp.ok) {
-                    summaryDiv.textContent = 'Error: ' + (await resp.text());
-                    resultsDiv.classList.add('visible');
-                    return;
-                }
-                const data = await resp.json();
+                const data = await parseJsonResponse(resp, 'Stress test');
+                if (token !== activeDatasetToken) return;
                 const passes = data.passes || [];
 
                 const mAlert = (data.ae_first_alert_pass !== undefined && data.ae_first_alert_pass !== null)
@@ -3237,7 +3780,9 @@
                 summaryDiv.innerHTML = `<strong>Stress Test Result (June 2026 sequences):</strong><br>${exactSummary}`;
                 resultsDiv.classList.add('visible');
             } catch (err) {
-                summaryDiv.textContent = 'Error: ' + err.message;
+                if (isAbortError(err) || token !== activeDatasetToken) return;
+                console.error('Stress test failed:', err);
+                summaryDiv.textContent = 'Stress test unavailable: ' + err.message;
                 resultsDiv.classList.add('visible');
             }
         }
